@@ -88,7 +88,10 @@ public abstract class Resource implements io.intino.alexandria.http.Resource {
 
 	protected synchronized void authenticate() {
 		String authenticate = authenticate(manager.currentSession(), manager.baseUrl());
-		if (authenticate == null) authenticate = manager.baseUrl();
+		if (authenticate == null) {
+			authenticate = authService() != null ? authService().authenticationErrorUrl(manager.baseUrl()) : null;
+			if (authenticate == null) authenticate = manager.baseUrl();
+		}
 		manager.redirect(authenticate);
 	}
 
@@ -241,13 +244,11 @@ public abstract class Resource implements io.intino.alexandria.http.Resource {
 
 	private String authenticate(Authentication authentication) {
 		try {
+			if (authentication == null) return null;
 			Authentication.Version version = version(authentication);
-			if (version == Authentication.Version.OAuth1) {
-				URL url = authentication.authenticationUrl(authentication.requestToken());
-				if (url == null) return null;
-				return RequestHelper.post(url).toString();
-			}
-			return authentication.authenticationUrl(authentication.requestToken()).toString();
+			URL url = authentication.authenticationUrl(authentication.requestToken());
+			if (url == null) return null;
+			return version == Authentication.Version.OAuth1 ? RequestHelper.post(url).toString() : url.toString();
 		} catch (CouldNotObtainAuthorizationUrl | CouldNotObtainRequestToken | IOException e) {
 			Logger.debug(e.getMessage());
 			return null;

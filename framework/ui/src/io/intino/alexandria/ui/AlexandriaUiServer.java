@@ -2,6 +2,7 @@ package io.intino.alexandria.ui;
 
 import io.intino.alexandria.http.AlexandriaHttpServer;
 import io.intino.alexandria.ui.server.UIRouter;
+import io.intino.alexandria.ui.server.resources.AuthenticateCallbackFailureResource;
 import io.intino.alexandria.ui.services.AuthService;
 import io.javalin.websocket.WsHandlerType;
 
@@ -10,6 +11,7 @@ import java.util.regex.Pattern;
 
 public class AlexandriaUiServer extends AlexandriaHttpServer<UIRouter> {
 	private AuthService authService;
+	private boolean authenticationFailureRegistered;
 
 	public AlexandriaUiServer(int port, AuthService authService) {
 		this(port, WebDirectory, MaxResourceSize, authService);
@@ -45,6 +47,11 @@ public class AlexandriaUiServer extends AlexandriaHttpServer<UIRouter> {
 	}
 
 	public AlexandriaUiServer start() {
+		if (!authenticationFailureRegistered) {
+			route(AuthService.AuthenticationFailurePath).get(manager -> new AuthenticateCallbackFailureResource(manager).execute());
+			route(AuthService.AuthenticationFailurePath + "/").get(manager -> new AuthenticateCallbackFailureResource(manager).execute());
+			authenticationFailureRegistered = true;
+		}
 		return (AlexandriaUiServer) super.start();
 	}
 

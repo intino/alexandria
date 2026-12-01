@@ -33,12 +33,17 @@ public class AuthenticateCallbackResource extends Resource {
             listenForLogOut(action);
 
             UserInfo info = userInfo();
-            if (info != null) action.whenLoggedIn(userOf(info));
+            if (info == null) throw new CouldNotObtainAccessToken(new IllegalStateException("Authentication returned no user"));
+            action.whenLoggedIn(userOf(info));
 
             manager.writeHeader("authId", requestAuthId());
             manager.redirect(callbackUrl(action));
         } catch (CouldNotObtainAccessToken ignored) {
-            manager.redirect(home());
+            removeAuthentication(manager.currentSession().id());
+            manager.currentSession().token(null);
+            manager.currentSession().user(null);
+            String errorUrl = authService() != null ? authService().authenticationErrorUrl(manager.baseUrl()) : null;
+            manager.redirect(errorUrl != null ? errorUrl : home());
         }
     }
 
@@ -52,12 +57,13 @@ public class AuthenticateCallbackResource extends Resource {
         Optional<Authentication> authentication = authenticationOf(manager.currentSession(), requestAuthId());
 
         if (!authentication.isPresent())
-            return;
+            throw new CouldNotObtainAccessToken(new IllegalStateException("Authentication session not found"));
 
         String oauthVerifier = manager.fromQuery("oauth_verifier");
         if (oauthVerifier == null) oauthVerifier = manager.fromQuery("code");
         if (oauthVerifier == null) oauthVerifier = manager.fromQuery("ticket");
         Token accessToken = authentication.get().accessToken(Verifier.build(oauthVerifier));
+        if (accessToken == null) throw new CouldNotObtainAccessToken(new IllegalStateException("Missing access token"));
         manager.currentSession().token(accessToken);
     }
 
