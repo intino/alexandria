@@ -59,6 +59,7 @@ Concept CatalogComponents
 		sub Grid
 			var boolean showToolbar = true
 			var boolean showTooltipForRows = false
+			var word:{Normal Compact} density = Normal
 
 			Concept:Named:{1..*} Column extends Component
 				var string label
@@ -68,6 +69,9 @@ Concept CatalogComponents
 				var integer:{%} relativeWidth = -1%
 				var boolean fixed = false
 				var string pattern = empty
+				Facet Multiple
+					var string singularLabel = empty
+					var string pluralLabel = empty
 				Facet Clickable
 				Facet Highlighted
 					var string textColor

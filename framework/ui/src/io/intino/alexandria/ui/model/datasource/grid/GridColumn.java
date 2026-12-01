@@ -12,6 +12,9 @@ public class GridColumn<T> {
 	private String address;
 	private String width;
 	private boolean sortable = false;
+	private boolean multiple;
+	private String singularLabel;
+	private String pluralLabel;
 	private boolean visible;
 	private boolean fixed;
 	private String textColor;
@@ -81,11 +84,38 @@ public class GridColumn<T> {
 	}
 
 	public boolean sortable() {
-		return sortable;
+		return sortable && !multiple;
 	}
 
 	public GridColumn sortable(boolean sortable) {
 		this.sortable = sortable;
+		return this;
+	}
+
+	public String singularLabel() {
+		return singularLabel;
+	}
+
+	public GridColumn<T> singularLabel(String label) {
+		this.singularLabel = label;
+		return this;
+	}
+
+	public String pluralLabel() {
+		return pluralLabel;
+	}
+
+	public GridColumn<T> pluralLabel(String label) {
+		this.pluralLabel = label;
+		return this;
+	}
+
+	public boolean multiple() {
+		return multiple;
+	}
+
+	public GridColumn<T> multiple(boolean multiple) {
+		this.multiple = multiple;
 		return this;
 	}
 

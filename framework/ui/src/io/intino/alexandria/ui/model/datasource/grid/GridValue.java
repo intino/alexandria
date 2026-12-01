@@ -1,9 +1,13 @@
 package io.intino.alexandria.ui.model.datasource.grid;
 
 import java.time.Instant;
+import java.util.List;
+import java.util.Objects;
+import java.util.stream.Collectors;
 
 public class GridValue {
 	private Object value;
+	private List<GridOption> items;
 	private String color;
 	private String backgroundColor;
 
@@ -73,6 +77,23 @@ public class GridValue {
 	public GridValue value(Object value) {
 		this.value = value;
 		return this;
+	}
+
+	public GridValue values(List<String> values) {
+		this.items = values == null ? null : values.stream()
+				.filter(Objects::nonNull)
+				.map(label -> new GridOption(label, null))
+				.collect(Collectors.toUnmodifiableList());
+		return this;
+	}
+
+	public GridValue options(List<GridOption> options) {
+		this.items = options == null ? null : List.copyOf(options);
+		return this;
+	}
+
+	public List<GridOption> items() {
+		return items;
 	}
 
 }

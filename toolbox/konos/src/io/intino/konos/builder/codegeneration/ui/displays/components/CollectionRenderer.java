@@ -36,6 +36,7 @@ public class CollectionRenderer<T extends Collection> extends SizedRenderer<T> {
 		if (element.i$(CatalogComponents.Grid.class)) result.add("showToolbar", element.a$(CatalogComponents.Grid.class).showToolbar());
 		if (element.i$(CatalogComponents.Table.class) && element.a$(CatalogComponents.Table.class).showTooltipForRows()) result.add("showTooltipForRows", element.a$(CatalogComponents.Table.class).showTooltipForRows());
 		if (element.i$(CatalogComponents.Grid.class) && element.a$(CatalogComponents.Grid.class).showTooltipForRows()) result.add("showTooltipForRows", element.a$(CatalogComponents.Grid.class).showTooltipForRows());
+		addDensity(result);
 		addColumns(result);
 		return result;
 	}
@@ -97,6 +98,12 @@ public class CollectionRenderer<T extends Collection> extends SizedRenderer<T> {
 		return width > 0 ? width : null;
 	}
 
+	private void addDensity(FrameBuilder result) {
+		if (!element.i$(conceptOf(CatalogComponents.Grid.class))) return;
+		CatalogComponents.Grid.Density density = element.a$(CatalogComponents.Grid.class).density();
+		if (density != CatalogComponents.Grid.Density.Normal) result.add("density", density.name());
+	}
+
 	private void addColumns(FrameBuilder result) {
 		if (!element.i$(conceptOf(CatalogComponents.Grid.class))) return;
 		CatalogComponents.Grid grid = element.a$(CatalogComponents.Grid.class);
@@ -109,7 +116,16 @@ public class CollectionRenderer<T extends Collection> extends SizedRenderer<T> {
 		result.add("label", column.label());
  		if (column.width() != -1) result.add("absoluteWidth", column.width());
  		if (column.relativeWidth() != -1) result.add("relativeWidth", column.relativeWidth());
-		if (column.sortable()) result.add("sortable", column.sortable());
+		if (column.isMultiple()) {
+			if (column.type() != CatalogComponents.Grid.Column.Type.Text)
+				throw new IllegalArgumentException("Grid column " + column.name$() + ": Multiple requires type=Text");
+			if (column.isAddressable())
+				throw new IllegalArgumentException("Grid column " + column.name$() + ": Multiple cannot be Addressable");
+			result.add("multiple", true);
+			var multiple = column.asMultiple();
+			if (multiple.singularLabel() != null) result.add("singularLabel", multiple.singularLabel());
+			if (multiple.pluralLabel() != null) result.add("pluralLabel", multiple.pluralLabel());
+		} else if (column.sortable()) result.add("sortable", true);
 		if (column.fixed()) result.add("fixed", column.fixed());
 		if (column.pattern() != null) result.add("pattern", column.pattern());
 		result.add("itemClass", element.itemClass() != null ? element.itemClass() : "java.lang.Void");
