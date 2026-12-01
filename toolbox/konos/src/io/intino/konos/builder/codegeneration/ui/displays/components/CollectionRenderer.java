@@ -99,9 +99,8 @@ public class CollectionRenderer<T extends Collection> extends SizedRenderer<T> {
 	}
 
 	private void addDensity(FrameBuilder result) {
-		if (!element.i$(conceptOf(CatalogComponents.Grid.class))) return;
-		CatalogComponents.Grid.Density density = element.a$(CatalogComponents.Grid.class).density();
-		if (density != CatalogComponents.Grid.Density.Normal) result.add("density", density.name());
+		if (!element.i$(CatalogComponents.Grid.class)) return;
+		result.add("gridDensity", element.a$(CatalogComponents.Grid.class).density().name());
 	}
 
 	private void addColumns(FrameBuilder result) {
