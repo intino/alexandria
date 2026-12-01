@@ -9,6 +9,11 @@ public interface AuthService {
 
     URL url();
     Space space();
+    String AuthenticationFailurePath = "/authenticate-callback-failure";
+
+    default String authenticationErrorUrl(String baseUrl) {
+        return baseUrl.replaceAll("/+$", "") + AuthenticationFailurePath;
+    }
     Authentication authenticate() throws SpaceAuthCallbackUrlIsNull;
     boolean valid(Token accessToken);
     FederationInfo info(Token accessToken) throws CouldNotObtainInfo;
