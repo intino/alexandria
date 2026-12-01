@@ -81,7 +81,7 @@ const styles = theme => ({
         ...outlinedFieldStyles(theme),
         "& .MuiInputBase-root": {
             ...outlinedFieldStyles(theme)["& .MuiInputBase-root"],
-            minHeight: "44px",
+            minHeight: "32px",
         },
         "& .MuiOutlinedInput-input": {
             ...outlinedFieldStyles(theme)["& .MuiOutlinedInput-input"],

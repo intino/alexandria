@@ -294,6 +294,9 @@ Schema GridColumn
 	Attribute name as Text
 	Attribute label as Text
 	Attribute sortable as Bool
+	Attribute multiple as Bool
+	Attribute singularLabel as Text
+	Attribute pluralLabel as Text
 	Attribute fixed as Bool
 	Attribute address as Text
 	Attribute visible as Bool
@@ -312,9 +315,14 @@ Schema GridRow
 
 Schema GridCell
 	Attribute value as Text
+	Attribute items as Object(GridCellItem) List
 	Attribute address as Text
 	Attribute color as Text
 	Attribute backgroundColor as Text
+
+Schema GridCellItem
+	Attribute label as Text
+	Attribute key as Text
 
 Schema GridSortInfo
 	Attribute column as Text
@@ -335,6 +343,7 @@ Schema GridCellInfo
 	Attribute columnIndex as Integer
 	Attribute row as Text
 	Attribute rowIndex as Integer
+	Attribute optionKey as Text
 
 Schema TimelineHistory
 	Attribute from as DateTime

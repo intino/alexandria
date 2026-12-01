@@ -19,6 +19,7 @@ import classnames from "classnames";
 import {containerPalette, dialogPaperStyles} from "./ContainerStyles";
 import {dialogActionButtonStyles, dialogPrimaryButtonStyles} from "./ButtonStyles";
 import {linkPalette} from "./ThemeTokens";
+import {fieldControlStyles} from "./FieldStyles";
 
 const ActionableMui = React.lazy(() => {
 	return new Promise(resolve => {
@@ -44,7 +45,9 @@ export default class Actionable extends AbstractActionable {
 		button : {
 			cursor: "pointer",
             whiteSpace: "nowrap",
-			borderRadius: "12px",
+			borderRadius: "8px",
+			height: "32px",
+			boxSizing: "border-box",
 			padding: "5px 12px",
 			minHeight: "32px",
 			textTransform: "uppercase",
@@ -99,7 +102,9 @@ export default class Actionable extends AbstractActionable {
 		},
 		iconButton : {
 			cursor: "pointer",
-			borderRadius: "12px",
+			borderRadius: "8px",
+			height: "32px",
+			width: "32px",
 			padding: "5px",
 			transition: "background-color 120ms ease, transform 120ms ease",
 			'&:hover': {
@@ -108,7 +113,9 @@ export default class Actionable extends AbstractActionable {
 		},
 		materialIconButton : {
 			cursor: "pointer",
-			borderRadius: "12px",
+			borderRadius: "8px",
+			height: "32px",
+			width: "32px",
 			padding: "5px",
 			transition: "background-color 120ms ease, transform 120ms ease",
 			'&:hover': {
@@ -137,12 +144,17 @@ export default class Actionable extends AbstractActionable {
 		},
 		signField: {
 			"& .MuiInputBase-root": {
-				borderRadius: "14px",
+				borderRadius: "8px",
 			},
 		},
 		passcodeField: {
+			"& .MuiInputBase-input": {
+				...fieldControlStyles,
+				width: "32px",
+				fontSize: "16px",
+			},
 			"& .MuiInputBase-root": {
-				borderRadius: "14px",
+				borderRadius: "8px",
 				background: containerPalette(theme).surfaceMuted,
 			},
 		},
@@ -425,12 +437,12 @@ export default class Actionable extends AbstractActionable {
 	    return (
 	        <div style={{marginTop:'10px'}}>
                 <div className={classnames("layout horizontal center-center", isDark ? "dark" : undefined)}>
-                    <TextField className={classes.passcodeField} disabled={disabled} id={this._fieldKeycode(0)} style={{marginRight:'10px'}} autoFocus={true} type="tel" variant="standard" slotProps={{ input: { disableUnderline:true }, htmlInput: { style: { padding:'0 10px 0 12px',border:'1px solid ' + borderColor,borderRadius:'15px',width:'20px',fontSize:'23pt' }, maxLength: 1 } }} value={this._signDigit(0)} onClick={this.handleSignKeycodeClick.bind(this)} onKeyUp={this.handleSignKeycodeUp.bind(this, 0)} onChange={this.handleSignKeycodeChange.bind(this, 0)} />
-                    <TextField className={classes.passcodeField} disabled={disabled} id={this._fieldKeycode(1)} style={{marginRight:'10px'}} type="tel" variant="standard" slotProps={{ input: { disableUnderline:true }, htmlInput: { style: { padding:'0 10px 0 12px',border:'1px solid ' + borderColor,borderRadius:'15px',width:'20px',fontSize:'23pt' }, maxLength: 1 } }} value={this._signDigit(1)} onClick={this.handleSignKeycodeClick.bind(this)} onKeyUp={this.handleSignKeycodeUp.bind(this, 1)} onChange={this.handleSignKeycodeChange.bind(this, 1)} />
-                    <TextField className={classes.passcodeField} disabled={disabled} id={this._fieldKeycode(2)} style={{marginRight:'10px'}} type="tel" variant="standard" slotProps={{ input: { disableUnderline:true }, htmlInput: { style: { padding:'0 10px 0 12px',border:'1px solid ' + borderColor,borderRadius:'15px',width:'20px',fontSize:'23pt' }, maxLength: 1 } }} value={this._signDigit(2)} onClick={this.handleSignKeycodeClick.bind(this)} onKeyUp={this.handleSignKeycodeUp.bind(this, 2)} onChange={this.handleSignKeycodeChange.bind(this, 2)} />
-                    <TextField className={classes.passcodeField} disabled={disabled} id={this._fieldKeycode(3)} style={{marginRight:'10px'}} type="tel" variant="standard" slotProps={{ input: { disableUnderline:true }, htmlInput: { style: { padding:'0 10px 0 12px',border:'1px solid ' + borderColor,borderRadius:'15px',width:'20px',fontSize:'23pt' }, maxLength: 1 } }} value={this._signDigit(3)} onClick={this.handleSignKeycodeClick.bind(this)} onKeyUp={this.handleSignKeycodeUp.bind(this, 3)} onChange={this.handleSignKeycodeChange.bind(this, 3)} />
-                    <TextField className={classes.passcodeField} disabled={disabled} id={this._fieldKeycode(4)} style={{marginRight:'10px'}} type="tel" variant="standard" slotProps={{ input: { disableUnderline:true }, htmlInput: { style: { padding:'0 10px 0 12px',border:'1px solid ' + borderColor,borderRadius:'15px',width:'20px',fontSize:'23pt' }, maxLength: 1 } }} value={this._signDigit(4)} onClick={this.handleSignKeycodeClick.bind(this)} onKeyUp={this.handleSignKeycodeUp.bind(this, 4)} onChange={this.handleSignKeycodeChange.bind(this, 4)} />
-                    <TextField className={classes.passcodeField} disabled={disabled} id={this._fieldKeycode(5)} style={{marginRight:'10px'}} type="tel" variant="standard" slotProps={{ input: { disableUnderline:true }, htmlInput: { style: { padding:'0 10px 0 12px',border:'1px solid ' + borderColor,borderRadius:'15px',width:'20px',fontSize:'23pt' }, maxLength: 1 } }} value={this._signDigit(5)} onClick={this.handleSignKeycodeClick.bind(this)} onKeyUp={this.handleSignKeycodeUp.bind(this, 5)} onChange={this.handleSignKeycodeChange.bind(this, 5)} />
+                    <TextField className={classes.passcodeField} disabled={disabled} id={this._fieldKeycode(0)} style={{marginRight:'10px'}} autoFocus={true} type="tel" variant="standard" slotProps={{ input: { disableUnderline:true }, htmlInput: { style: { ...fieldControlStyles,border:'1px solid ' + borderColor,width:'32px',fontSize:'16px',textAlign:'center' }, maxLength: 1 } }} value={this._signDigit(0)} onClick={this.handleSignKeycodeClick.bind(this)} onKeyUp={this.handleSignKeycodeUp.bind(this, 0)} onChange={this.handleSignKeycodeChange.bind(this, 0)} />
+                    <TextField className={classes.passcodeField} disabled={disabled} id={this._fieldKeycode(1)} style={{marginRight:'10px'}} type="tel" variant="standard" slotProps={{ input: { disableUnderline:true }, htmlInput: { style: { ...fieldControlStyles,border:'1px solid ' + borderColor,width:'32px',fontSize:'16px',textAlign:'center' }, maxLength: 1 } }} value={this._signDigit(1)} onClick={this.handleSignKeycodeClick.bind(this)} onKeyUp={this.handleSignKeycodeUp.bind(this, 1)} onChange={this.handleSignKeycodeChange.bind(this, 1)} />
+                    <TextField className={classes.passcodeField} disabled={disabled} id={this._fieldKeycode(2)} style={{marginRight:'10px'}} type="tel" variant="standard" slotProps={{ input: { disableUnderline:true }, htmlInput: { style: { ...fieldControlStyles,border:'1px solid ' + borderColor,width:'32px',fontSize:'16px',textAlign:'center' }, maxLength: 1 } }} value={this._signDigit(2)} onClick={this.handleSignKeycodeClick.bind(this)} onKeyUp={this.handleSignKeycodeUp.bind(this, 2)} onChange={this.handleSignKeycodeChange.bind(this, 2)} />
+                    <TextField className={classes.passcodeField} disabled={disabled} id={this._fieldKeycode(3)} style={{marginRight:'10px'}} type="tel" variant="standard" slotProps={{ input: { disableUnderline:true }, htmlInput: { style: { ...fieldControlStyles,border:'1px solid ' + borderColor,width:'32px',fontSize:'16px',textAlign:'center' }, maxLength: 1 } }} value={this._signDigit(3)} onClick={this.handleSignKeycodeClick.bind(this)} onKeyUp={this.handleSignKeycodeUp.bind(this, 3)} onChange={this.handleSignKeycodeChange.bind(this, 3)} />
+                    <TextField className={classes.passcodeField} disabled={disabled} id={this._fieldKeycode(4)} style={{marginRight:'10px'}} type="tel" variant="standard" slotProps={{ input: { disableUnderline:true }, htmlInput: { style: { ...fieldControlStyles,border:'1px solid ' + borderColor,width:'32px',fontSize:'16px',textAlign:'center' }, maxLength: 1 } }} value={this._signDigit(4)} onClick={this.handleSignKeycodeClick.bind(this)} onKeyUp={this.handleSignKeycodeUp.bind(this, 4)} onChange={this.handleSignKeycodeChange.bind(this, 4)} />
+                    <TextField className={classes.passcodeField} disabled={disabled} id={this._fieldKeycode(5)} style={{marginRight:'10px'}} type="tel" variant="standard" slotProps={{ input: { disableUnderline:true }, htmlInput: { style: { ...fieldControlStyles,border:'1px solid ' + borderColor,width:'32px',fontSize:'16px',textAlign:'center' }, maxLength: 1 } }} value={this._signDigit(5)} onClick={this.handleSignKeycodeClick.bind(this)} onKeyUp={this.handleSignKeycodeUp.bind(this, 5)} onChange={this.handleSignKeycodeChange.bind(this, 5)} />
                 </div>
                 {disabled && <div style={{marginTop:'10px', color: theme.palette.secondary.main}}>{this.translate("Two factor authentication not enabled. Before signing, you must enable it by clicking in enable button.")}</div>}
             </div>

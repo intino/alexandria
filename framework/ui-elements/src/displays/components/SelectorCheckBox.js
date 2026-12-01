@@ -8,6 +8,7 @@ import Divider from './Divider';
 import DisplayFactory from 'alexandria-ui-elements/src/displays/DisplayFactory';
 import {withSnackbar} from "alexandria-ui-elements/src/util/notistackCompat";
 import 'alexandria-ui-elements/res/styles/layout.css';
+import {fieldControlStyles} from "./FieldStyles";
 
 const styles = theme => ({
     options : {
@@ -21,7 +22,9 @@ const styles = theme => ({
         marginBottom: "5px",
     },
     controlLabel : {
-        alignItems: 'flex-start',
+        ...fieldControlStyles,
+        alignItems: 'center',
+        margin: 0,
     }
 });
 
@@ -43,7 +46,7 @@ class SelectorCheckBox extends AbstractSelectorCheckBox {
 		const label = this.props.label;
 		const color = this.state.readonly ? theme.palette.grey.A700 : (theme != null && theme.palette != null && theme.palette.mode === "dark" ? "#ffffffb3" : "#0000008a");
 		return (
-		    <div style={{...this.style(), ...this.highlightBackgroundStyle(), ...this.highlightStyle()}}>
+		    <div style={this.style()}>
                 {label != null && label !== "" ? <div className={classes.label} style={{color:color}}>{label}</div> : undefined }
                 {this.renderChildren()}
 		    </div>
@@ -58,7 +61,7 @@ class SelectorCheckBox extends AbstractSelectorCheckBox {
 		if (children.length <= 0) return (<div>{this.translate("No options")}</div>);
 		return (
             <FormControl className={classes.options} component="fieldset" disabled={this.state.readonly}>
-                <FormGroup className={layout} style={this.style()} value={this.state.selection}>
+                <FormGroup className={layout} style={{...this.style(), borderRadius: "8px", ...this.highlightBackgroundStyle(), ...this.highlightStyle()}} value={this.state.selection}>
                     {React.Children.map(children, (child, i) => { return this.renderChild(child, i); })}
                 </FormGroup>
             </FormControl>
@@ -70,7 +73,7 @@ class SelectorCheckBox extends AbstractSelectorCheckBox {
 		const className = child.props.className;
 		const selected = this.isInSelection(this._name(child));
 		if (className != null && className.indexOf("divider") !== -1) return (<Divider/>);
-		return (<FormControlLabel className={classes.controlLabel} labelPlacement="end" value={this._name(child)} control={<Checkbox style={{padding:'0',margin:'0px 5px 5px 10px'}} checked={selected}>{child}</Checkbox>} label={this._label(child)} onChange={this.handleChange.bind(this, this._name(child))}/>);
+		return (<FormControlLabel className={classes.controlLabel} labelPlacement="end" value={this._name(child)} control={<Checkbox style={{padding:'0',margin:'0 5px 0 0'}} checked={selected}>{child}</Checkbox>} label={this._label(child)} onChange={this.handleChange.bind(this, this._name(child))}/>);
 	};
 
 	_name = (item) => {

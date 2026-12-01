@@ -9,6 +9,7 @@ import TextRequester from "../../../gen/displays/requesters/TextRequester";
 import TextBehavior from "./behaviors/TextBehavior";
 import DisplayFactory from "alexandria-ui-elements/src/displays/DisplayFactory";
 import ComponentBehavior from "./behaviors/ComponentBehavior";
+import {fieldControlStyles} from "./FieldStyles";
 
 const styles = theme => ({
 	label: {
@@ -86,11 +87,11 @@ class Text extends AbstractText {
 			...(highlighted != null && highlighted.text == null ? { color: "white" } : {}),
 			...(highlighted != null && highlighted.text != null ? { color: highlighted.text } : {}),
 			...(highlighted != null ? {
+				...fieldControlStyles,
 				display: "inline-flex",
 				alignItems: "center",
-				borderRadius: "999px",
-				padding: "2px 9px",
-				lineHeight: 1.35
+				marginInlineEnd: "6px",
+				marginBlockEnd: "6px",
 			} : {})
 		};
 	};

@@ -5,8 +5,18 @@ import AbstractSelectorRadioBox from "../../../gen/displays/components/AbstractS
 import SelectorRadioBoxNotifier from "../../../gen/displays/notifiers/SelectorRadioBoxNotifier";
 import SelectorRadioBoxRequester from "../../../gen/displays/requesters/SelectorRadioBoxRequester";
 import DisplayFactory from "alexandria-ui-elements/src/displays/DisplayFactory";
+import {fieldControlStyles, fieldPalette} from "./FieldStyles";
 
 const styles = theme => ({
+	field: {
+		...fieldControlStyles,
+		height: "auto",
+		border: `1px solid ${fieldPalette(theme).borderColor}`,
+	},
+	option: {
+		minHeight: "20px",
+		margin: 0,
+	},
 	label: {
 		transform: "translate(0px, -2px) scale(0.8) !important"
 	}
@@ -33,7 +43,7 @@ class SelectorRadioBox extends AbstractSelectorRadioBox {
 		const layout = this.props.layout != null ? "layout " + this.props.layout.toLowerCase() + " wrap" : "layout vertical";
 		this._index = -1;
 		return (
-			<FormControl component="fieldset" variant="outlined" style={{...this.style(), ...this.highlightBackgroundStyle(), ...this.highlightStyle(), border: '1px solid rgba(0, 0, 0, 0.23)', borderRadius: '4px', padding: '10px' }}>
+			<FormControl className={classes.field} component="fieldset" variant="outlined" style={{...this.style(), ...this.highlightBackgroundStyle(), ...this.highlightStyle()}}>
 				{label != null && label !== "" ? <FormLabel component="legend" className={classes.label}><Typography variant={this.variant("subtitle1")} style={{color:this.props.color}}>{this.translate(label)}</Typography></FormLabel> : undefined }
 				<RadioGroup className={layout} value={selected} onChange={this.handleSelect.bind(this)}>
 					{React.Children.map(children, (child, i) => { return this.renderItem(child); })}
@@ -43,7 +53,7 @@ class SelectorRadioBox extends AbstractSelectorRadioBox {
 	};
 
 	renderItem = (item) => {
-		return (<FormControlLabel value={this._name(item)} control={<Radio style={{marginLeft:'10px',marginRight:'5px',padding:'0'}}>{item}</Radio>} label={this._label(item)} />);
+		return (<FormControlLabel className={this.props.classes.option} value={this._name(item)} control={<Radio style={{marginRight:'5px',padding:'0'}}>{item}</Radio>} label={this._label(item)} />);
 	};
 
 	_name = (item) => {

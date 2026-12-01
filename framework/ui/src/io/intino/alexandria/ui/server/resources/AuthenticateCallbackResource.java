@@ -2,6 +2,7 @@ package io.intino.alexandria.ui.server.resources;
 
 import io.intino.alexandria.exceptions.AlexandriaException;
 import io.intino.alexandria.logger.Logger;
+import io.intino.alexandria.ui.displays.DisplayRouter;
 import io.intino.alexandria.ui.displays.notifiers.DisplayNotifierProvider;
 import io.intino.alexandria.ui.server.AlexandriaUiManager;
 import io.intino.alexandria.ui.server.AuthenticateCallbackAction;
@@ -12,6 +13,8 @@ import io.intino.alexandria.ui.services.auth.UserInfo;
 import io.intino.alexandria.ui.services.auth.Verifier;
 import io.intino.alexandria.ui.services.auth.exceptions.CouldNotObtainAccessToken;
 import io.intino.alexandria.ui.services.auth.exceptions.CouldNotObtainInfo;
+import io.intino.alexandria.ui.services.push.UIClient;
+import io.intino.alexandria.ui.services.push.UISession;
 
 import java.util.Optional;
 
@@ -71,7 +74,7 @@ public class AuthenticateCallbackResource extends Resource {
         try {
             Token accessToken = accessToken();
             if (accessToken == null) return;
-            authService().addPushListener(accessToken, pushListener(action));
+            authService().addPushListener(accessToken, pushListener(action, accessToken));
         } catch (CouldNotObtainInfo error) {
             error.printStackTrace();
         }
@@ -83,17 +86,40 @@ public class AuthenticateCallbackResource extends Resource {
         return authentication != null ? authentication.accessToken() : null;
     }
 
-    private AuthService.FederationNotificationListener pushListener(AuthenticateCallbackAction action) {
+    private AuthService.FederationNotificationListener pushListener(AuthenticateCallbackAction action, Token token) {
         return new AuthService.FederationNotificationListener() {
             @Override
             public void userLoggedOut(UserInfo userInfo) {
-                action.whenLoggedOut(userOf(userInfo));
+                logoutFederatedSession(action, token);
             }
 
             @Override
             public void userAdded(UserInfo userInfo) {
             }
         };
+    }
+
+    void logoutFederatedSession(AuthenticateCallbackAction action, Token token) {
+        UISession session = action.session;
+        synchronized (session) {
+            Token current = session.token();
+            if (current == null || !java.util.Objects.equals(current.id(), token.id())) return;
+            try {
+                logout(session);
+            } finally {
+                action.whenLoggedOut(session.user());
+            }
+            redirectLoggedOutSession(session);
+        }
+    }
+
+    void redirectLoggedOutSession(UISession session) {
+        // The callback runs outside an HTTP request; redirect each connected client through push.
+        for (UIClient<?> client : session.clients()) {
+            if (client.soul() == null) continue;
+            DisplayRouter<?> router = client.soul().display(DisplayRouter.class);
+            if (router != null) notifier(session, client, router).redirect(session.browser().baseUrl());
+        }
     }
 
     private UserInfo userInfo() {

@@ -12,7 +12,7 @@ import Delayer from '../../util/Delayer';
 import 'alexandria-ui-elements/res/styles/components/fields.css';
 import classnames from 'classnames';
 import Theme from "app-elements/gen/Theme";
-import {errorFieldStyles, fieldErrorStyles, outlinedFieldStyles} from "./FieldStyles";
+import {errorFieldStyles, fieldErrorStyles, outlinedFieldHighlightStyles, outlinedFieldStyles} from "./FieldStyles";
 
 const styles = theme => ({
 	default : outlinedFieldStyles(theme),
@@ -82,11 +82,9 @@ class NumberEditable extends AbstractNumberEditable {
 		const theme = Theme.get();
 		const isDark = theme != null && theme.palette != null && theme.palette.mode === "dark";
 		const fieldThemeClass = isDark ? "dark" : undefined;
-		const highlightStyle = this.highlightStyle();
-		const highlightSurfaceStyle = this._highlightSurfaceStyle(highlightStyle);
 
 		return (
-			<div style={{position:"relative",...this.style(), ...this.highlightBackgroundStyle()}} className={fieldThemeClass}>
+			<div style={{position:"relative",...this.style()}} className={fieldThemeClass}>
 				{(!this.state.readonly && error != null) && <div id={this.props.id + "-error"} className={classes.error} style={this._errorStyle()}>{error}</div>}
 				<NumericFormat
 					value={value}
@@ -95,7 +93,7 @@ class NumberEditable extends AbstractNumberEditable {
 					decimalSeparator={decimalSeparator}
 					decimalScale={this.props.decimals != null ? this.props.decimals : 0}
 					format={this.variant("body1")} className={classnames(classes.default, error != null ? classes.errorField : undefined, "number-editable")} label={label} type="text"
-					sx={{"& .MuiOutlinedInput-root": highlightSurfaceStyle}}
+						sx={outlinedFieldHighlightStyles(this.state.highlighted)}
 					onChange={this.handleChange.bind(this)} autoFocus={this.props.focused}
 					autoComplete="off" disabled={this.state.readonly} size="Small" variant="outlined"
 					inputRef={this.inputRef}
@@ -113,7 +111,7 @@ class NumberEditable extends AbstractNumberEditable {
 							className: classes.input
 						},
 						input: {
-							style: { borderRadius: "16px", ...this.highlightBackgroundStyle(), ...highlightStyle },
+							style: { borderRadius: "8px" },
 							readOnly: this.state.readonly,
 							startAdornment: this.state.prefix !== undefined ? <InputAdornment position="start">{this.translate(this.state.prefix)}</InputAdornment> : undefined,
 							endAdornment: this.state.suffix !== undefined ? <InputAdornment position="end">{this.translate(this.state.suffix)}</InputAdornment> : undefined
@@ -157,11 +155,6 @@ class NumberEditable extends AbstractNumberEditable {
 		return {};
 	};
 
-	_highlightSurfaceStyle = (highlightStyle) => {
-		const result = {...this.highlightBackgroundStyle(), ...highlightStyle};
-		if (result.background != null) result.background += " !important";
-		return result;
-	};
 }
 
 export default withStyles(styles, { withTheme: true })(withSnackbar(NumberEditable));

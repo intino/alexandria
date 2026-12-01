@@ -24,7 +24,7 @@ const styles = theme => ({
 		background: fieldPalette(theme).background,
 		position: "relative",
 		overflow: "hidden",
-		minHeight: "52px",
+		minHeight: "32px",
 	},
 	emptySurface: {
 		border: `1px solid ${fieldPalette(theme).borderColor}`,
@@ -37,14 +37,14 @@ const styles = theme => ({
 		objectFit: 'contain',
 		position: "absolute",
 		inset: "0",
-		borderRadius: "15px",
+		borderRadius: "8px",
 		background: "transparent",
 	},
 	disabledImage: {
 		background: "transparent !important",
 	},
 	overlay: {
-		borderRadius: "16px",
+		borderRadius: "8px",
 		"justify-content": "center",
 		"align-items": "center",
 		top: "0",
@@ -61,11 +61,11 @@ const styles = theme => ({
 	},
 	readonlySurface: {
 		background: `${theme.palette.mode === "dark" ? "rgba(15,23,42,0.52)" : fieldPalette(theme).background} !important`,
-		borderColor: `${theme.palette.mode === "dark" ? "rgba(255, 255, 255, 0.1)" : fieldPalette(theme).borderColor} !important`,
+		borderColor: `var(--alex-field-border-disabled) !important`,
 		boxShadow: `${theme.palette.mode === "dark" ? "none" : fieldPalette(theme).shadow} !important`,
 		"&:hover": {
 			background: `${theme.palette.mode === "dark" ? "rgba(15,23,42,0.52)" : fieldPalette(theme).background} !important`,
-			borderColor: `${theme.palette.mode === "dark" ? "rgba(255, 255, 255, 0.1)" : fieldPalette(theme).borderColor} !important`,
+			borderColor: `var(--alex-field-border-disabled) !important`,
 			boxShadow: `${theme.palette.mode === "dark" ? "none" : fieldPalette(theme).shadow} !important`,
 		},
 	},

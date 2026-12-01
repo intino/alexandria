@@ -5,7 +5,7 @@
     outline-offset: -1px !important;
     box-shadow: none !important;
     color: var(--alex-field-text) !important;
-    border-radius: 16px !important;
+    border-radius: 8px !important;
     transition: background-color 160ms ease, box-shadow 160ms ease, outline-color 160ms ease !important;
 }
 
@@ -68,7 +68,7 @@
     background: var(--alex-field-bg-focus) !important;
     color: var(--alex-field-text) !important;
     outline-color: var(--alex-field-focus) !important;
-    box-shadow: 0 0 0 4px rgba(96, 165, 250, 0.22) !important;
+    box-shadow: none !important;
 }
 
 .file-editable.dark .alex-fileeditable-paste-input::placeholder {
@@ -106,7 +106,7 @@
 
 .MuiDropzoneArea-root:focus-within {
     outline-color: var(--alex-field-focus) !important;
-    box-shadow: 0 0 0 4px rgba(25, 118, 210, 0.14) !important;
+    box-shadow: none !important;
 }
 
 .fileeditable-dropzone {
@@ -145,12 +145,12 @@
 .fileeditable-dropzone, .fileeditable-dropzone-dark, .fileeditable-dropzone-readonly, .fileeditable-dropzone-readonly-dark {
     height: 100%;
     min-height: 175px !important;
-    border-radius: 16px !important;
+    border-radius: 8px !important;
     transition: background-color 160ms ease, border-color 160ms ease, box-shadow 160ms ease !important;
 }
 
 .fileeditable-dropzone-readonly {
-    outline: 1px solid #e7e7e9 !important;
+    outline: 1px solid var(--alex-field-border-disabled) !important;
     border: 0 !important;
 }
 

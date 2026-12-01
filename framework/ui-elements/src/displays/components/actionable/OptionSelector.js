@@ -15,7 +15,7 @@ const styles = theme => ({
 		background: fieldPalette(theme).background,
 		color: fieldPalette(theme).textColor,
 		border: `1px solid ${fieldPalette(theme).borderColor}`,
-		borderRadius: "16px",
+		borderRadius: "8px",
 		boxShadow: fieldPalette(theme).dark ? "0 16px 36px rgba(2,6,23,0.46)" : "0 12px 28px rgba(15,23,42,0.12)",
 	},
 	menuItem: {
@@ -61,7 +61,7 @@ class OptionSelector extends I18nComponent {
 					onChange={this.handleOptionChange.bind(this)}
 					slotProps={{
 						input: {
-							style: { borderRadius: "16px" }
+							style: { borderRadius: "8px" }
 						},
 						select: {
 							displayEmpty: true,

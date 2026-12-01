@@ -15,6 +15,7 @@ import io.intino.alexandria.ui.model.Datasource;
 import io.intino.alexandria.ui.model.datasource.GridDatasource;
 import io.intino.alexandria.ui.model.datasource.grid.GridGroupBy;
 import io.intino.alexandria.ui.model.datasource.grid.GridItem;
+import io.intino.alexandria.ui.model.datasource.grid.GridOption;
 import io.intino.alexandria.ui.model.datasource.grid.GridValue;
 
 import java.util.*;
@@ -113,7 +114,7 @@ public class Grid<DN extends GridNotifier, B extends Box, Item> extends Abstract
     }
 
     public void sort(GridSortInfo info) {
-        if (sortColumnListener == null) return;
+        if (sortColumnListener == null || isMultipleColumn(info.column())) return;
         SortColumnEvent.Mode mode = info.mode() != null ? SortColumnEvent.Mode.from(info.mode()) : SortColumnEvent.Mode.None;
         notifier.refreshSort(info);
         sortColumnListener.accept(new SortColumnEvent(this, column(info.column()), mode));
@@ -134,6 +135,7 @@ public class Grid<DN extends GridNotifier, B extends Box, Item> extends Abstract
     public void updateGroupByOptions(GridGroupByOptionsInfo info) {
         GridCollectionBehavior<Item> behavior = behavior();
         if (behavior == null) return;
+        if (isMultipleColumn(info.column())) return;
         refreshGroupByOptions(info);
         if (behavior.groupBy() != null) behavior.groupBy(null);
         if (info.column() == null) notifyRefreshItemCount();
@@ -142,6 +144,7 @@ public class Grid<DN extends GridNotifier, B extends Box, Item> extends Abstract
     public void groupBy(GridGroupByInfo info) {
         GridCollectionBehavior<Item> behavior = behavior();
         if (behavior == null) return;
+        if (isMultipleColumn(info.column())) return;
         notifier.refreshGroupBy(info);
         behavior.groupBy(info.group() != null ? groupByOf(info) : null);
         notifyRefreshItemCount();
@@ -155,6 +158,12 @@ public class Grid<DN extends GridNotifier, B extends Box, Item> extends Abstract
         notifier.refreshGroupByOptions(groupByOptions);
     }
 
+    private boolean isMultipleColumn(String name) {
+        if (name == null) return false;
+        var column = column(name);
+        return column != null && column.multiple();
+    }
+
     private GridGroupBy groupByOf(GridGroupByInfo info) {
         return new GridGroupBy().column(column(info.column())).group(info.group()).groupIndex(info.groupIndex()).mode(info.mode());
     }
@@ -162,7 +171,7 @@ public class Grid<DN extends GridNotifier, B extends Box, Item> extends Abstract
     public void cellClick(GridCellInfo info) {
         if (cellClickListener == null) return;
         Item item = items.size() > info.rowIndex() ? items.get(info.rowIndex()) : null;
-        cellClickListener.accept(new CellClickEvent(this, info.column(), info.row(), item));
+        cellClickListener.accept(new CellClickEvent(this, info.column(), info.row(), info.optionKey(), item));
     }
 
     protected Grid<DN, B, Item> _add(io.intino.alexandria.ui.model.datasource.grid.GridColumn<Item> column) {
@@ -180,6 +189,9 @@ public class Grid<DN extends GridNotifier, B extends Box, Item> extends Abstract
         result.label(column.label());
         result.type(GridColumn.Type.valueOf(column.type().name()));
         result.sortable(column.sortable());
+        result.multiple(column.multiple());
+        result.singularLabel(column.singularLabel());
+        result.pluralLabel(column.pluralLabel());
         result.fixed(column.fixed());
         result.textColor(column.textColor());
         result.backgroundColor(column.backgroundColor());
@@ -260,7 +272,14 @@ public class Grid<DN extends GridNotifier, B extends Box, Item> extends Abstract
     private GridCell schemaOf(GridValue value, int index, Item item) {
         io.intino.alexandria.ui.model.datasource.grid.GridColumn<Item> column = columns.get(index);
         GridCell result = new GridCell();
-        result.value(column.formatter().apply(value));
+        String formatted = column.formatter().apply(value);
+        if (column.multiple()) {
+            List<GridOption> items = value.items();
+            if (items == null) items = formatted == null || formatted.isBlank() ? List.of() : List.of(new GridOption(formatted, null));
+            result.items(items.stream()
+                    .map(option -> new GridCellItem().label(option.label()).key(option.key()))
+                    .collect(toList()));
+        } else result.value(formatted).items(null);
         result.color(value.color());
         result.backgroundColor(value.backgroundColor());
         if (column.type() == io.intino.alexandria.ui.model.datasource.grid.GridColumn.Type.Link)

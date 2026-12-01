@@ -10,6 +10,8 @@ import {
     FormControlLabel,
     IconButton,
     Link,
+    MenuItem,
+    MenuList,
     Table,
     TableBody,
     TableCell,
@@ -17,7 +19,7 @@ import {
     TableRow,
     Tooltip
 } from '@mui/material';
-import {ArrowDownward, ArrowUpward, NavigateBefore, NavigateNext} from '@mui/icons-material';
+import {ArrowDownward, ArrowUpward, ExpandMore, NavigateBefore, NavigateNext} from '@mui/icons-material';
 import {withStyles} from 'alexandria-ui-elements/src/util/muiStylesCompat';
 import AbstractGrid from "../../../gen/displays/components/AbstractGrid";
 import GridNotifier from "../../../gen/displays/notifiers/GridNotifier";
@@ -37,6 +39,7 @@ import classNames from "classnames";
 import {selectorComboBoxStyles, SelectorComboBoxTextViewStyles} from "./SelectorComboBox";
 import {collectionPalette, tabularPalette} from "./Collection";
 import {linkPalette} from "./ThemeTokens";
+import {GRID_LAYOUT_OPTIONS, layoutColumns, measureColumns} from "./GridColumnLayout";
 
 const GridSelectorStyles = {
     valueContainer: (provided, state) => ({
@@ -76,7 +79,8 @@ const styles = theme => ({
             zIndex: 4,
         },
         "& .MuiTableCell-root": {
-            padding: "2px 8px",
+            paddingLeft: "8px",
+            paddingRight: "8px",
             fontSize: "inherit",
             borderBottomColor: collectionPalette(theme).rowBorderColor,
             background: "transparent",
@@ -133,6 +137,25 @@ const styles = theme => ({
         },
         "& .MuiTableBody-root .MuiTableCell-paddingCheckbox": {
             background: "transparent",
+        },
+    },
+    normalTable: {
+        "& .MuiTableCell-root": {
+            paddingTop: "2px",
+            paddingBottom: "2px",
+        },
+    },
+    compactTable: {
+        "& .MuiTableHead-root .MuiTableCell-root": {
+            paddingTop: "2px",
+            paddingBottom: "2px",
+        },
+        "& .MuiTableBody-root .MuiTableRow-root": {
+            height: "calc(1.35em + 3px)",
+        },
+        "& .MuiTableBody-root .MuiTableCell-root": {
+            paddingTop: "1px",
+            paddingBottom: "1px",
         },
     },
     gridRow: {
@@ -219,6 +242,67 @@ const styles = theme => ({
         fontSize: "0.75rem",
         fontWeight: 700,
     },
+    valuesTooltip: {
+        width: "min(380px, calc(100vw - 32px))",
+        maxWidth: "420px",
+        padding: "8px",
+        fontSize: "0.875rem",
+        lineHeight: 1.45,
+    },
+    valuesTitle: {
+        display: "flex",
+        alignItems: "center",
+        gap: "12px",
+        padding: "8px 10px 12px",
+        fontWeight: 600,
+    },
+    valuesCount: {
+        padding: "0 7px",
+        borderRadius: "999px",
+        lineHeight: "18px",
+        fontSize: "0.72rem",
+        fontWeight: 700,
+        color: theme.palette.mode === "dark" ? "rgba(226,232,240,0.8)" : "rgba(51,65,85,0.72)",
+        background: theme.palette.mode === "dark" ? "rgba(148,163,184,0.18)" : "rgba(15,23,42,0.06)",
+    },
+    valuesList: {
+        maxHeight: "320px",
+        overflowY: "auto",
+        overscrollBehavior: "contain",
+    },
+    valuesItem: {
+        padding: "10px",
+        whiteSpace: "pre-wrap",
+        overflowWrap: "anywhere",
+        borderBottom: "1px solid rgba(128,128,128,0.2)",
+    },
+    valuesLink: {
+        display: "flex",
+        alignItems: "center",
+        gap: "12px",
+        width: "100%",
+        minHeight: "42px",
+        padding: "10px",
+        boxSizing: "border-box",
+        borderRadius: "6px",
+        textAlign: "left",
+        whiteSpace: "normal",
+        overflowWrap: "anywhere",
+        fontSize: "0.875rem",
+        color: theme.palette.text.primary,
+        "&:hover, &:focus-visible": {
+            backgroundColor: theme.palette.action.selected,
+            color: theme.palette.primary.main,
+            outline: "none",
+        },
+    },
+    pill: {
+        display: "block",
+        width: "fit-content",
+        lineHeight: 1.35,
+        padding: "0px 10px",
+        borderRadius: "6px",
+    },
     link : {
         color: linkPalette(theme).color,
         textDecoration: 'none',
@@ -283,6 +367,21 @@ const styles = theme => ({
     },
 });
 
+// Shows the full text after a short hover, only when the cell cuts it with an ellipsis.
+const OverflowTooltip = ({ title, children }) => {
+    const [overflowing, setOverflowing] = React.useState(false);
+    const checkOverflow = (event) => {
+        const element = event.currentTarget;
+        setOverflowing(element.scrollWidth > element.clientWidth);
+        if (children.props.onMouseEnter != null) children.props.onMouseEnter(event);
+    };
+    return (
+        <Tooltip title={overflowing ? title : ""} placement="bottom-start" enterDelay={500} enterNextDelay={500}>
+            {React.cloneElement(children, { onMouseEnter: checkOverflow })}
+        </Tooltip>
+    );
+};
+
 class Grid extends AbstractGrid {
 
     constructor(props) {
@@ -302,6 +401,10 @@ class Grid extends AbstractGrid {
         this.activeColumnResizeHandle = null;
         this.rowTooltipTimer = null;
         this.rowTooltipCloseTimer = null;
+        this.measures = null;
+        this.layoutWidths = {};
+        this.frozenWidths = null;
+        this.fillerWidth = 0;
         this.state = {
             ...this.state,
             key: 0,
@@ -327,6 +430,7 @@ class Grid extends AbstractGrid {
             viewportHeight: 0,
             tooltipRowIndex: null,
             tooltipAnchorRowIndex: null,
+            openValuesKey: null,
             showTooltipForRows: this.props.showTooltipForRows
         };
     };
@@ -338,6 +442,7 @@ class Grid extends AbstractGrid {
     };
 
     componentDidUpdate() {
+        if (this.measures != null && !this.measures.fontsFromTable && this.gridFonts().fromTable) this.forceUpdate();
         window.setTimeout(() => this.restoreHorizontalScroll(), 10);
         if (!this.state.loading) window.setTimeout(() => this.loadNextPageIfRequired(), 1000);
     };
@@ -414,6 +519,8 @@ class Grid extends AbstractGrid {
     renderGrid = () => {
         const showCheckbox = this.props.selection != null && this.allowMultiSelection();
         const { classes } = this.props;
+        const compact = this.props.density === "Compact";
+        const comfortable = this.props.density === "Comfortable";
         const selectorColumnsDisabled = this.selectorColumns().length <= 0;
         const columns = this.columns();
         const hasFullRelativeWidth = this.hasFullRelativeWidth(columns);
@@ -452,7 +559,7 @@ class Grid extends AbstractGrid {
                     >
                         {this.state.contentCleared || this.state.rows.length === 0 ? this.emptyRowsView() :
                             <div style={this.gridContentStyle(columns)}>
-                                <Table size="small" stickyHeader className={classes.gridTable} style={{...this.tableStyle(columns, showCheckbox), tableLayout:'fixed', background:isDark ? palette.viewportBackground : undefined}}>
+                                <Table size={comfortable ? "medium" : "small"} stickyHeader className={classNames(classes.gridTable, {[classes.normalTable]: !compact && !comfortable, [classes.compactTable]: compact})} style={{...this.tableStyle(columns, showCheckbox), tableLayout:'fixed', background:isDark ? palette.viewportBackground : undefined}}>
                                     <TableHead>
                                         <TableRow style={isDark ? { background: palette.headerBackground } : undefined}>
                                             {showCheckbox &&
@@ -477,6 +584,7 @@ class Grid extends AbstractGrid {
                                                 </TableCell>
                                             }
                                             {columns.map((column, idx) => this.renderHeaderCell(column, idx))}
+                                            {this.renderFillerCell("header", isDark ? palette.headerBackground : undefined)}
                                         </TableRow>
                                     </TableHead>
                                     <TableBody>
@@ -519,7 +627,7 @@ class Grid extends AbstractGrid {
         const isDark = theme != null && theme.palette != null && theme.palette.mode === "dark";
         const palette = tabularPalette(theme);
         const numericColumnInfo = this._getNumericColumnInfo(column.key);
-        const rightAligned = column.type !== "Date" && (this._isRightAlignedColumn(column, numericColumnInfo) || column.type === "Integer");
+        const rightAligned = this._isRightAlignedColumn(column, numericColumnInfo) || column.type === "Integer";
         return (
             <TableCell
                 key={column.key}
@@ -591,6 +699,7 @@ class Grid extends AbstractGrid {
                     </TableCell>
                 }
                 {columns.map((column) => this.renderGridBodyCell(column, row, rowIndex))}
+                {this.renderFillerCell(rowIndex)}
             </TableRow>
         );
         if (!showTooltipForRows) return gridRow;
@@ -631,6 +740,11 @@ class Grid extends AbstractGrid {
                     <div className="grid-cell-content">{column.formatter({ row, value })}</div>}
             </TableCell>
         );
+    };
+
+    renderFillerCell = (key, background) => {
+        if (this.fillerWidth <= 0) return null;
+        return (<TableCell key={"filler-" + key} style={{ width: this.fillerWidth, minWidth: this.fillerWidth, padding: 0, background }}/>);
     };
 
     showRowTooltip = (rowIndex) => {
@@ -711,7 +825,8 @@ class Grid extends AbstractGrid {
     rowTooltipValues = (columns, row) => {
         return columns
             .map(({key, label, column}) => {
-                const value = this.rowValue(row[key]);
+                const cellValues = this.cellValues(row, key);
+                const value = cellValues != null ? cellValues.map(item => item.label).join(", ") : this.rowValue(row[key]);
                 const numericColumnInfo = this._getNumericColumnInfo(key);
                 const formattedValue = this._formatNumericValue(value, column, numericColumnInfo);
                 return {label, value: formattedValue != null ? formattedValue : ""};
@@ -783,7 +898,7 @@ class Grid extends AbstractGrid {
         const styles = { ...selectorComboBoxStyles(Theme.get()), ...SelectorComboBoxTextViewStyles, ...GridSelectorStyles };
         return (
             <Select className={classes.columnSelector} isClearable={true}
-                    placeholder={this.translate("Group by")} options={this.selectorColumns().filter(c => c.label != "" && c.type != "Icon" && c.type != "MaterialIcon")}
+                    placeholder={this.translate("Group by")} options={this.selectorColumns().filter(c => !c.multiple && c.label != "" && c.type != "Icon" && c.type != "MaterialIcon")}
                     value={this.state.groupBy} onChange={this.handleSelectGroupBy.bind(this)} styles={styles}/>
         );
     };
@@ -998,70 +1113,63 @@ class Grid extends AbstractGrid {
     };
 
     columnsWidths = () => {
-        const maxAutomaticColumnWidth = 400;
-        const result = {};
-        const columns = this.state.columns;
+        const columns = this.state.columns.filter((column, idx) => this.isColumnVisible(idx));
+        const viewportWidth = this.columnsViewportWidth();
+        if (this.frozenViewportWidth !== viewportWidth || this.frozenColumns !== this.state.columns) this.frozenWidths = null;
+        const options = { ...GRID_LAYOUT_OPTIONS, minColumnWidth: this.state.minColumnSize };
+        const userWidths = { ...this.frozenWidths, ...this.state.columnWidths };
+        const layout = layoutColumns(columns, this.columnMeasures(columns, options), viewportWidth, userWidths, options);
+        const hasRelativeColumns = columns.some(column => this.relativeColumnWidth(column) != null);
+        this.layoutWidths = layout.widths;
+        this.fillerWidth = hasRelativeColumns ? 0 : Math.floor(layout.fillerWidth);
+        return layout.widths;
+    };
+
+    columnsViewportWidth = () => {
         const gridCanvas = this.gridCanvasRef.current;
         const viewportWidth = gridCanvas != null && gridCanvas.clientWidth > 0 ? gridCanvas.clientWidth : this.state.viewportWidth;
         const checkboxWidth = this.props.selection != null && this.allowMultiSelection() ? 48 : 0;
-        const columnsViewportWidth = Math.max(0, viewportWidth - checkboxWidth);
-        const configuredWidths = this.state.columnWidths || {};
+        return Math.max(0, viewportWidth - checkboxWidth);
+    };
 
-        for (let i=0; i<columns.length; i++) {
-            const configuredWidth = this.columnWidth(columns[i], columnsViewportWidth);
-            if (this.isIconColumn(columns[i])) {
-                result[columns[i].name] = configuredWidth != null ? configuredWidth : 32;
-                continue;
-            }
-            const headerWidth = this.getWidth(this.translate(columns[i].label || ""), 10) + 16;
-            result[columns[i].name] = configuredWidth != null ? configuredWidth : Math.min(headerWidth, maxAutomaticColumnWidth);
-        }
+    columnMeasures = (columns, options) => {
+        const key = columns.map(column => column.name).join("|");
+        const measures = this.measures;
+        if (measures != null && measures.fontsFromTable && measures.key === key && measures.rows === this.state.rows && measures.columns === this.state.columns) return measures;
+        const fonts = this.gridFonts();
+        const labelledColumns = columns.map(column => ({ ...column, label: this.translate(column.label || "") }));
+        const rows = this.state.rows.map(row => Object.fromEntries(columns.map(column => [column.name, this.measurableCell(column, row)])));
+        this.measures = { key, rows: this.state.rows, columns: this.state.columns, fontsFromTable: fonts.fromTable, ...measureColumns(labelledColumns, rows, this.textMeasure(fonts), options) };
+        return this.measures;
+    };
 
-        for (let i=0; i<this.state.rows.length; i++) {
-            for (let j=0; j<columns.length; j++) {
-                if (this.isIconColumn(columns[j])) continue;
-                const configuredWidth = this.columnWidth(columns[j], columnsViewportWidth);
-                const cellValue = this.state.rows[i][columns[j].name];
-                const hasCellBackground = columns[j].backgroundColor !== undefined || this.rowBackgroundColor(cellValue) !== undefined;
-                const badgePadding = hasCellBackground ? 20 : 0;
-                const cellPadding = 16;
-                const naturalWidth = Math.max(this.getWidth(this.rowValue(cellValue), 9) + cellPadding + badgePadding, result[columns[j].name]);
-                const width = configuredWidth != null ? configuredWidth : Math.min(naturalWidth, maxAutomaticColumnWidth);
-                result[columns[j].name] = width;
-            }
-        }
+    measurableCell = (column, row) => {
+        const value = row[column.name];
+        const cellValues = this.cellValues(row, column.name);
+        const background = this.hasCellBackground(column, value) ? 20 : 0;
+        if (cellValues == null) return { text: this.rowValue(value), padding: background };
+        // Sized by the collapsed summary ("2 tipos ⌄"), not by the values shown when it opens.
+        const chevron = cellValues.length > 0 ? GRID_LAYOUT_OPTIONS.valuesChevronWidth : 0;
+        return { text: this.valuesSummary(column, cellValues.length), padding: background + chevron };
+    };
 
-        for (let i=0; i<columns.length; i++) {
-            if (this.isIconColumn(columns[i])) continue;
-            const width = this.columnWidth(columns[i], columnsViewportWidth);
-            if (width != null) result[columns[i].name] = width;
-        }
+    textMeasure = (fonts) => {
+        if (this.measureContext == null) this.measureContext = document.createElement("canvas").getContext("2d");
+        const context = this.measureContext;
+        return (text, kind) => {
+            if (context == null) return this.getWidth(text, kind === "header" ? 10 : 9);
+            context.font = kind === "header" ? fonts.header : fonts.cell;
+            return context.measureText(text != null ? String(text) : "").width;
+        };
+    };
 
-        for (let i=0; i<columns.length; i++) {
-            const configuredWidth = configuredWidths[columns[i].name];
-            if (!this.isIconColumn(columns[i]) && configuredWidth != null) result[columns[i].name] = configuredWidth;
-        }
-
-        let totalWidth = 0;
-        const automaticVisibleColumns = [];
-        for (let j=0; j<columns.length; j++) {
-            if (this.state.visibleColumns.length > 0 && this.state.visibleColumns.length === columns.length && !this.state.visibleColumns[j]) continue;
-            totalWidth += result[columns[j].name];
-            if (this.isIconColumn(columns[j])) continue;
-
-            const hasConfiguredWidth = configuredWidths[columns[j].name] != null || this.columnWidth(columns[j], columnsViewportWidth) != null;
-            if (hasConfiguredWidth) continue;
-
-            automaticVisibleColumns.push(columns[j]);
-        }
-
-        if (columnsViewportWidth > totalWidth && automaticVisibleColumns.length > 0) {
-            const remainingWidth = columnsViewportWidth - totalWidth;
-            const firstTextColumn = automaticVisibleColumns.find(column => column.type === "Text" || column.type === "Link");
-            if (firstTextColumn != null) result[firstTextColumn.name] = result[firstTextColumn.name] + remainingWidth;
-        }
-
-        return result;
+    gridFonts = () => {
+        const surface = this.gridCanvasRef.current;
+        const header = surface != null ? surface.querySelector("thead th") : null;
+        const cell = surface != null ? surface.querySelector("tbody td .grid-cell-content") : null;
+        if (header != null && cell != null) return { header: getComputedStyle(header).font, cell: getComputedStyle(cell).font, fromTable: true };
+        const font = getComputedStyle(surface != null ? surface : document.body).font;
+        return { header: font, cell: font, fromTable: false };
     };
 
     columns = () => {
@@ -1083,7 +1191,7 @@ class Grid extends AbstractGrid {
         }));
     };
 
-    tableWidth = (columns, showCheckbox) => columns.reduce((total, column) => total + (Number(column.width) || 0), showCheckbox ? 48 : 0);
+    tableWidth = (columns, showCheckbox) => columns.reduce((total, column) => total + (Number(column.width) || 0), (showCheckbox ? 48 : 0) + this.fillerWidth);
 
     gridContentStyle = (columns) => this.hasDeclaredFullRelativeWidth(columns)
         ? { display: "block", minWidth: "100%", width: "100%", maxWidth: "none", verticalAlign: "top" }
@@ -1106,22 +1214,6 @@ class Grid extends AbstractGrid {
 
     isIconColumn = (column) => column.type === "Icon" || column.type === "MaterialIcon";
 
-    columnWidth = (column, availableWidth) => {
-        const width = column.width;
-        if (width == null || width === -1 || width === "-1") return null;
-        if (typeof width === "number") return width;
-
-        const value = String(width).trim();
-        const pixels = value.match(/^(\d+(?:\.\d+)?)px$/i);
-        if (pixels != null) return Number(pixels[1]);
-
-        const percentage = value.match(/^(\d+(?:\.\d+)?)%$/);
-        if (percentage != null) return availableWidth * Number(percentage[1]) / 100;
-
-        const legacyPixels = value.match(/^\d+(?:\.\d+)?$/);
-        return legacyPixels != null ? Number(value) : null;
-    };
-
     cssColumnWidth = (column, calculatedWidth) => this.relativeColumnWidth(column) != null ? String(column.width).trim() : calculatedWidth;
 
     relativeColumnWidth = (column) => {
@@ -1143,6 +1235,7 @@ class Grid extends AbstractGrid {
             label: this.translate(column.label),
             type: column.type,
             width: column.width,
+            multiple: column.multiple,
             index: idx,
             originalIndex: originalIndexes[column.name]
         }));
@@ -1162,7 +1255,7 @@ class Grid extends AbstractGrid {
         const type = column.type;
         const style = { display: 'inline-block' };
         const numericColumnInfo = this._getNumericColumnInfo(column.name);
-        if (column.type !== "Date" && this._isRightAlignedColumn(column, numericColumnInfo)) style.float = 'right';
+        if (this._isRightAlignedColumn(column, numericColumnInfo)) style.float = 'right';
         return (<div style={style}>{this.translate(column.label)}</div>);
     };
 
@@ -1174,7 +1267,7 @@ class Grid extends AbstractGrid {
     };
 
     _isRightAlignedColumn = (column, numericColumnInfo) => {
-        return numericColumnInfo.isNumericColumn || column.type === "Number" || column.type === "Date";
+        return column.type !== "Date" && (numericColumnInfo.isNumericColumn || column.type === "Number");
     };
 
     _getNumericColumnInfo = (columnName) => {
@@ -1244,6 +1337,7 @@ class Grid extends AbstractGrid {
         const color = this.rowColor(data.value);
         const value = this.rowValue(data.value);
         const style = this.cellStyle(column, data);
+        const pill = this.hasCellBackground(column, data.value) ? classes.pill : undefined;
         const truncationStyle = {
             maxWidth: "100%",
             boxSizing: "border-box",
@@ -1251,13 +1345,149 @@ class Grid extends AbstractGrid {
             textOverflow: "ellipsis",
             whiteSpace: "nowrap"
         };
+        const cellValues = this.cellValues(data.row, column.name);
+        if (cellValues != null) return this.renderValues(column, data, cellValues, style, pill);
         const numericColumnInfo = this._getNumericColumnInfo(column.name);
         const formattedValue = this._formatNumericValue(value, column, numericColumnInfo);
         if (type === "Icon") return (<Icon icon={value} color={color}/>);
         else if (type === "MaterialIcon") return (<MaterialIcon icon={value} color={color}/>);
-        else if (type === "Link" && data.row.selectable) return (<Link className={classNames(classes.link)} style={{display: "block", ...style, ...truncationStyle}} component="button" onClick={this.handleCellClick.bind(this, column, data)}>{value}</Link>);
-        else if (this._isRightAlignedColumn(column, numericColumnInfo)) return (<div style={{textAlign:'right',...style,...truncationStyle}}>{formattedValue}</div>);
-        return (<div style={{...style,...truncationStyle}}>{value}</div>);
+        else if (type === "Link" && data.row.selectable) return (<OverflowTooltip title={value}><Link className={classNames(classes.link, pill)} style={{display: "block", ...style, ...truncationStyle}} component="button" onClick={this.handleCellClick.bind(this, column, data)}>{value}</Link></OverflowTooltip>);
+        else if (this._isRightAlignedColumn(column, numericColumnInfo)) return (<OverflowTooltip title={formattedValue}><div className={pill} style={{textAlign:'right',marginLeft:'auto',...style,...truncationStyle}}>{formattedValue}</div></OverflowTooltip>);
+        return (<OverflowTooltip title={value}><div className={pill} style={{...style,...truncationStyle}}>{value}</div></OverflowTooltip>);
+    };
+
+    cellValues = (row, columnName) => row.cellValues != null ? row.cellValues[columnName] : undefined;
+
+    renderValues = (column, data, cellValues, style, className) => {
+        const { classes } = this.props;
+        if (cellValues.length === 0) return this.renderNoValues(column, data, style, className);
+        const key = column.name + ":" + this.rowIndex(data.value);
+        const open = this.state.openValuesKey === key;
+        const menuId = this.props.id + "-values-" + key;
+        const isLink = column.type === "Link" && data.row.selectable && cellValues.some(item => item.key != null);
+        return (
+            <Tooltip title={this.renderValuesList(column, data, cellValues, isLink, menuId)} placement="bottom-start" arrow disableFocusListener enterDelay={150} leaveDelay={250}
+                     open={open} onOpen={this.openValues.bind(this, key)} onClose={this.closeValues}
+                     classes={{ tooltip: classNames(classes.rowTooltip, classes.valuesTooltip), arrow: classes.rowTooltipArrow }}>
+                <Link component="button" underline="none" id={menuId + "-trigger"} className={className} color={isLink ? "primary" : "inherit"} aria-haspopup={isLink ? "menu" : undefined} aria-expanded={open} aria-controls={open ? menuId : undefined}
+                      style={{ ...style, display: "inline-flex", alignItems: "center", gap: "4px", maxWidth: "100%", boxSizing: "border-box" }}
+                      onClick={this.handleValuesClick.bind(this, key, isLink ? menuId : null)}
+                      onKeyDown={this.handleValuesKeyDown.bind(this, key, isLink ? menuId : null)}>
+                    <span style={{ minWidth: 0, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{this.valuesSummary(column, cellValues.length)}</span>
+                    <ExpandMore fontSize="inherit" style={{ flexShrink: 0, opacity: 0.6, transform: open ? "rotate(180deg)" : undefined }}/>
+                </Link>
+            </Tooltip>
+        );
+    };
+
+    renderValuesList = (column, data, cellValues, isLink, menuId) => {
+        const { classes } = this.props;
+        const entries = cellValues
+            .map((option, index) => ({...option, index}))
+            .sort((a, b) => a.label.localeCompare(b.label, undefined, { sensitivity: "base", numeric: true }));
+        return (
+            <div onClick={(e) => e.stopPropagation()}>
+                <div className={classes.valuesTitle}>
+                    <span style={{ flex: 1 }}>{this.translate(column.label || "")}</span>
+                    <span className={classes.valuesCount}>{entries.length}</span>
+                </div>
+                {isLink ? (
+                    <MenuList id={menuId} ref={this.focusPendingValuesMenu} aria-labelledby={menuId + "-trigger"} className={classes.valuesList} disablePadding
+                              onKeyDown={this.handleValuesMenuKeyDown.bind(this, menuId)}>
+                        {entries.map(entry => entry.key != null
+                            ? this.renderValueLink(column, data, entry, menuId)
+                            : <div key={entry.index} className={classes.valuesItem}>{entry.label}</div>)}
+                    </MenuList>
+                ) : (
+                    <div id={menuId} className={classes.valuesList} role="list">
+                        {entries.map(entry => <div key={entry.index} role="listitem" className={classes.valuesItem}>{entry.label}</div>)}
+                    </div>
+                )}
+            </div>
+        );
+    };
+
+    renderValueLink = (column, data, entry, menuId) => (
+        <MenuItem key={entry.index} className={this.props.classes.valuesLink}
+                  onClick={this.handleValueClick.bind(this, column, data, entry.key, menuId)}>
+            <span style={{ flex: 1, minWidth: 0 }}>{entry.label}</span>
+            <NavigateNext fontSize="small" style={{ opacity: 0.5 }}/>
+        </MenuItem>
+    );
+
+    // Same colour as the column's counters so the column reads evenly, but not interactive: there is nothing to open.
+    renderNoValues = (column, data, style, className) => {
+        const isLink = column.type === "Link" && data.row.selectable;
+        return (<Link component="span" underline="none" className={className} color={isLink ? "primary" : "inherit"} style={{ ...style, display: "block", maxWidth: "100%", boxSizing: "border-box", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap", cursor: "default" }}>{this.valuesSummary(column, 0)}</Link>);
+    };
+
+    valuesSummary = (column, count) => {
+        if (count > 0) return count + " " + this.valuesLabel(column, count);
+        const plural = column.pluralLabel;
+        return plural != null && plural !== "" ? this.translate("No {1}", [this.translate(plural)]) : "-";
+    };
+
+    valuesLabel = (column, count) => {
+        const single = count === 1;
+        const label = single ? column.singularLabel : column.pluralLabel;
+        return this.translate(label || (single ? "item" : "items"));
+    };
+
+    openValues = (key) => {
+        this.setState({ openValuesKey: key });
+    };
+
+    closeValues = () => {
+        this.pendingValuesFocus = null;
+        this.setState({ openValuesKey: null });
+    };
+
+    handleValuesClick = (key, menuId, e) => {
+        e.stopPropagation();
+        if (menuId && e.detail === 0) this.focusValuesMenu(key, menuId);
+        else this.openValues(key);
+    };
+
+    handleValuesKeyDown = (key, menuId, e) => {
+        if (e.key === "Escape" && this.state.openValuesKey === key) {
+            e.stopPropagation();
+            this.closeValues();
+        } else if (menuId && (e.key === "ArrowDown" || e.key === "ArrowUp")) {
+            e.preventDefault();
+            e.stopPropagation();
+            this.focusValuesMenu(key, menuId, e.key === "ArrowUp");
+        }
+    };
+
+    focusValuesMenu = (key, menuId, last = false) => {
+        this.pendingValuesFocus = {menuId, last};
+        this.openValues(key);
+        this.focusPendingValuesMenu(document.getElementById(menuId));
+    };
+
+    focusPendingValuesMenu = (menu) => {
+        const focus = this.pendingValuesFocus;
+        if (!focus || menu?.id !== focus.menuId) return;
+        const options = menu.querySelectorAll('[role="menuitem"]');
+        this.pendingValuesFocus = null;
+        (focus.last ? options[options.length - 1] : options[0])?.focus();
+    };
+
+    handleValuesMenuKeyDown = (menuId, e) => {
+        if (e.key !== "Escape" && e.key !== "Tab") return;
+        e.stopPropagation();
+        this.closeValuesMenu(menuId);
+    };
+
+    closeValuesMenu = (menuId) => {
+        this.closeValues();
+        document.getElementById(menuId + "-trigger")?.focus();
+    };
+
+    handleValueClick = (column, data, optionKey, menuId, e) => {
+        e.stopPropagation();
+        this.closeValuesMenu(menuId);
+        this.requester.cellClick({ column: column.name, columnIndex: this.columnIndex(column.name), row: this.rowValue(data.value), rowIndex: Number(this.rowIndex(data.value)), optionKey });
     };
 
     cellStyle = (column, data) => {
@@ -1265,14 +1495,11 @@ class Grid extends AbstractGrid {
         const color = this.rowColor(data.value);
         const backgroundColor = this.rowBackgroundColor(data.value);
         if (column.textColor !== undefined || color !== undefined) style.color = color !== undefined ? color : column.textColor;
-        if (column.backgroundColor !== undefined || backgroundColor !== undefined) {
-            style.backgroundColor = backgroundColor !== undefined ? backgroundColor : column.backgroundColor;
-            style.borderRadius = "6px";
-            style.display = "inline-block";
-            style.padding = "0px 10px";
-        }
+        if (this.hasCellBackground(column, data.value)) style.backgroundColor = backgroundColor !== undefined ? backgroundColor : column.backgroundColor;
         return style;
     };
+
+    hasCellBackground = (column, value) => column.backgroundColor !== undefined || this.rowBackgroundColor(value) !== undefined;
 
     handleRowClick = (rowIndex, data, gridColumn, e) => {
         if (!data.selectable) return;
@@ -1281,14 +1508,20 @@ class Grid extends AbstractGrid {
             const tagName = e.target.tagName != null ? e.target.tagName.toLowerCase() : "";
             if (tagName === "input" || tagName === "button" || tagName === "a") return;
         }
-        if (this.props.linkTextOnly && gridColumn.type === "Link") {
-            this.selectRowFromCell(rowIndex, data);
-            return;
-        }
         const columnIndex = this.state.columns.findIndex(column => column.name === gridColumn.key);
         const sourceColumn = this.state.columns[columnIndex];
         if (sourceColumn == null) return;
         const dataValue = data[sourceColumn.name];
+        if (gridColumn.type === "Link") {
+            const values = this.cellValues(data, sourceColumn.name);
+            if (values != null) {
+                e.stopPropagation();
+                if (values.length > 0) this.openValues(sourceColumn.name + ":" + this.rowIndex(dataValue));
+                return;
+            }
+            this.handleCellClick(sourceColumn, {row: data, value: dataValue}, e);
+            return;
+        }
         const value = this.rowValue(dataValue);
         const address = this.rowAddress(dataValue);
         if (address != null) history.push(address, {});
@@ -1299,35 +1532,9 @@ class Grid extends AbstractGrid {
         return this.state.columns.filter(c => c.type === "Link");
     };
 
-    selectRowFromCell = (rowIndex, row) => {
-        if (!row.selectable || !["single", "multiple"].includes(this.props.selection)) return;
-        if (this.allowMultiSelection()) {
-            this.handleToggleRowSelection(rowIndex, {target: {checked: !this.state.selectedIndexes.includes(rowIndex)}});
-            return;
-        }
-        this.setState({selectedIndexes: [rowIndex]});
-        this.requester.selection([rowIndex]);
-    };
-
-    isLinkTextHit = (event) => {
-        const walker = document.createTreeWalker(event.currentTarget, NodeFilter.SHOW_TEXT);
-        const range = document.createRange();
-        let node;
-        while ((node = walker.nextNode()) != null) {
-            if (!node.textContent.trim() || node.parentElement.closest('[aria-hidden="true"]')) continue;
-            range.selectNodeContents(node);
-            if (Array.from(range.getClientRects()).some(rect => event.clientX >= rect.left && event.clientX <= rect.right && event.clientY >= rect.top && event.clientY <= rect.bottom)) return true;
-        }
-        return false;
-    };
-
     handleCellClick = (column, data, e) => {
         if (e != null && e.nativeEvent != null && e.nativeEvent.isTrusted === false) return;
         e.stopPropagation();
-        if (this.props.linkTextOnly && e.detail > 0 && !this.isLinkTextHit(e)) {
-            this.selectRowFromCell(Number(this.rowIndex(data.value)), data.row);
-            return;
-        }
         const index = this.rowIndex(data.value);
         const value = this.rowValue(data.value);
         const address = this.rowAddress(data.value);
@@ -1431,12 +1638,14 @@ class Grid extends AbstractGrid {
             const rows = [...prevState.rows];
             let offset = rows.length;
             for (let i=0; i<newRows.length; i++) {
-                let row = { selectable: newRows[i].selectable };
+                let row = { selectable: newRows[i].selectable, cellValues: {} };
                 for (let j=0; j<columns.length; j++) {
-                    const address = newRows[i].cells[j].address != null ? newRows[i].cells[j].address : null;
-                    const color = newRows[i].cells[j].color != null ? newRows[i].cells[j].color : null;
-                    const backgroundColor = newRows[i].cells[j].backgroundColor != null ? newRows[i].cells[j].backgroundColor : null;
-                    row[columns[j].name] = this.rowInfo(i+offset, newRows[i].cells[j].value, address, color, backgroundColor);
+                    const cell = newRows[i].cells[j];
+                    const address = cell.address != null ? cell.address : null;
+                    const color = cell.color != null ? cell.color : null;
+                    const backgroundColor = cell.backgroundColor != null ? cell.backgroundColor : null;
+                    row[columns[j].name] = this.rowInfo(i+offset, cell.value, address, color, backgroundColor);
+                    if (columns[j].multiple) row.cellValues[columns[j].name] = cell.items ?? [];
                 }
                 rows.push(row);
             }
@@ -1597,11 +1806,14 @@ class Grid extends AbstractGrid {
         this.numericColumnCache = {};
         this.numericColumnCacheRows = null;
         this.numericColumnCacheRowsLength = null;
+        this.measures = null;
+        this.frozenWidths = null;
         this.setState((prevState) => ({
             rows: [],
             selectedIndexes: [],
             itemCount: 0,
             loading: false,
+            openValuesKey: null,
             contentCleared: true,
             key: prevState.key + 1,
         }));
@@ -1615,6 +1827,7 @@ class Grid extends AbstractGrid {
     handleColumnResizeStart = (column, event) => {
         event.preventDefault();
         event.stopPropagation();
+        this.freezeColumnWidths();
         this.activeColumnResizeHandle = event.currentTarget;
         if (event.currentTarget != null && event.currentTarget.setPointerCapture != null && event.pointerId != null) {
             event.currentTarget.setPointerCapture(event.pointerId);
@@ -1630,6 +1843,12 @@ class Grid extends AbstractGrid {
         window.addEventListener('pointerup', this.handleColumnResizeEnd);
         window.addEventListener('pointercancel', this.handleColumnResizeEnd);
         window.addEventListener('blur', this.handleColumnResizeEnd);
+    };
+
+    freezeColumnWidths = () => {
+        this.frozenWidths = { ...this.layoutWidths };
+        this.frozenViewportWidth = this.columnsViewportWidth();
+        this.frozenColumns = this.state.columns;
     };
 
     handleColumnResizeMove = (event) => {
@@ -1673,6 +1892,7 @@ class Grid extends AbstractGrid {
         event.preventDefault();
         event.stopPropagation();
         const key = column.key;
+        this.frozenWidths = null;
         this.setState((prevState) => {
             const columnWidths = { ...(prevState.columnWidths || {}) };
             const relativeColumnOverrides = { ...(prevState.relativeColumnOverrides || {}) };
