@@ -139,6 +139,25 @@ const styles = theme => ({
             background: "transparent",
         },
     },
+    normalTable: {
+        "& .MuiTableCell-root": {
+            paddingTop: "2px",
+            paddingBottom: "2px",
+        },
+    },
+    compactTable: {
+        "& .MuiTableHead-root .MuiTableCell-root": {
+            paddingTop: "2px",
+            paddingBottom: "2px",
+        },
+        "& .MuiTableBody-root .MuiTableRow-root": {
+            height: "calc(1.35em + 3px)",
+        },
+        "& .MuiTableBody-root .MuiTableCell-root": {
+            paddingTop: "1px",
+            paddingBottom: "1px",
+        },
+    },
     gridRow: {
         backgroundColor: tabularPalette(theme).bodyBackground,
         "&:hover": {
@@ -500,6 +519,8 @@ class Grid extends AbstractGrid {
     renderGrid = () => {
         const showCheckbox = this.props.selection != null && this.allowMultiSelection();
         const { classes } = this.props;
+        const compact = this.props.density === "Compact";
+        const comfortable = this.props.density === "Comfortable";
         const selectorColumnsDisabled = this.selectorColumns().length <= 0;
         const columns = this.columns();
         const hasFullRelativeWidth = this.hasFullRelativeWidth(columns);
@@ -538,7 +559,7 @@ class Grid extends AbstractGrid {
                     >
                         {this.state.contentCleared || this.state.rows.length === 0 ? this.emptyRowsView() :
                             <div style={this.gridContentStyle(columns)}>
-                                <Table size={this.props.density === "Compact" ? "small" : "medium"} stickyHeader className={classes.gridTable} style={{...this.tableStyle(columns, showCheckbox), tableLayout:'fixed', background:isDark ? palette.viewportBackground : undefined}}>
+                                <Table size={comfortable ? "medium" : "small"} stickyHeader className={classNames(classes.gridTable, {[classes.normalTable]: !compact && !comfortable, [classes.compactTable]: compact})} style={{...this.tableStyle(columns, showCheckbox), tableLayout:'fixed', background:isDark ? palette.viewportBackground : undefined}}>
                                     <TableHead>
                                         <TableRow style={isDark ? { background: palette.headerBackground } : undefined}>
                                             {showCheckbox &&
