@@ -9,7 +9,7 @@ import Divider from './Divider';
 import DisplayFactory from 'alexandria-ui-elements/src/displays/DisplayFactory';
 import {withSnackbar} from "alexandria-ui-elements/src/util/notistackCompat";
 import Theme from "app-elements/gen/Theme";
-import {fieldPalette} from "./FieldStyles";
+import {fieldControlStyles, fieldPalette} from "./FieldStyles";
 
 const styles = theme => ({
 	label : {
@@ -18,8 +18,9 @@ const styles = theme => ({
         marginBottom: "5px",
 	},
 	item: {
+		...fieldControlStyles,
 		border: "1px solid transparent",
-		borderRadius: "16px",
+		borderRadius: "8px",
 		boxSizing: "border-box"
 	},
 	hovered: {
@@ -52,7 +53,7 @@ class SelectorListBox extends AbstractSelectorListBox {
 		const palette = fieldPalette(theme);
 		const color = this.state.readonly ? theme.palette.grey.A700 : palette.textColor;
 		return (
-		    <div style={{...this.style(), ...this.highlightBackgroundStyle(), ...this.highlightStyle()}}>
+		    <div style={this.style()}>
                 {label != null && label !== "" ? <div className={classes.label} style={{color:color}}>{this.translate(label)}</div> : undefined }
                 {this.renderChildren()}
 		    </div>
@@ -63,7 +64,7 @@ class SelectorListBox extends AbstractSelectorListBox {
 		const children = this.children();
         if (children.length <= 0) return (<div></div>);
         return (
-            <List>
+            <List style={{borderRadius: "8px", ...this.highlightBackgroundStyle(), ...this.highlightStyle()}}>
                 {React.Children.map(children, (child, i) => { return this.renderChild(child, i); })}
             </List>
         );

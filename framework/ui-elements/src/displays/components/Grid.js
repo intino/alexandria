@@ -1508,14 +1508,20 @@ class Grid extends AbstractGrid {
             const tagName = e.target.tagName != null ? e.target.tagName.toLowerCase() : "";
             if (tagName === "input" || tagName === "button" || tagName === "a") return;
         }
-        if (gridColumn.type === "Link") {
-            this.selectRowFromCell(rowIndex, data);
-            return;
-        }
         const columnIndex = this.state.columns.findIndex(column => column.name === gridColumn.key);
         const sourceColumn = this.state.columns[columnIndex];
         if (sourceColumn == null) return;
         const dataValue = data[sourceColumn.name];
+        if (gridColumn.type === "Link") {
+            const values = this.cellValues(data, sourceColumn.name);
+            if (values != null) {
+                e.stopPropagation();
+                if (values.length > 0) this.openValues(sourceColumn.name + ":" + this.rowIndex(dataValue));
+                return;
+            }
+            this.handleCellClick(sourceColumn, {row: data, value: dataValue}, e);
+            return;
+        }
         const value = this.rowValue(dataValue);
         const address = this.rowAddress(dataValue);
         if (address != null) history.push(address, {});
@@ -1526,35 +1532,9 @@ class Grid extends AbstractGrid {
         return this.state.columns.filter(c => c.type === "Link");
     };
 
-    selectRowFromCell = (rowIndex, row) => {
-        if (!row.selectable || !["single", "multiple"].includes(this.props.selection)) return;
-        if (this.allowMultiSelection()) {
-            this.handleToggleRowSelection(rowIndex, {target: {checked: !this.state.selectedIndexes.includes(rowIndex)}});
-            return;
-        }
-        this.setState({selectedIndexes: [rowIndex]});
-        this.requester.selection([rowIndex]);
-    };
-
-    isLinkTextHit = (event) => {
-        const walker = document.createTreeWalker(event.currentTarget, NodeFilter.SHOW_TEXT);
-        const range = document.createRange();
-        let node;
-        while ((node = walker.nextNode()) != null) {
-            if (!node.textContent.trim() || node.parentElement.closest('[aria-hidden="true"]')) continue;
-            range.selectNodeContents(node);
-            if (Array.from(range.getClientRects()).some(rect => event.clientX >= rect.left && event.clientX <= rect.right && event.clientY >= rect.top && event.clientY <= rect.bottom)) return true;
-        }
-        return false;
-    };
-
     handleCellClick = (column, data, e) => {
         if (e != null && e.nativeEvent != null && e.nativeEvent.isTrusted === false) return;
         e.stopPropagation();
-        if (e.detail > 0 && !this.isLinkTextHit(e)) {
-            this.selectRowFromCell(Number(this.rowIndex(data.value)), data.row);
-            return;
-        }
         const index = this.rowIndex(data.value);
         const value = this.rowValue(data.value);
         const address = this.rowAddress(data.value);

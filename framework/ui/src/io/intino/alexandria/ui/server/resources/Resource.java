@@ -25,8 +25,8 @@ import java.net.URL;
 import java.util.*;
 
 public abstract class Resource implements io.intino.alexandria.http.Resource {
-	static final Map<String, String> authenticationIdMap = new HashMap<>();
-	static final Map<String, Authentication> authenticationMap = new HashMap<>();
+	static final Map<String, String> authenticationIdMap = Collections.synchronizedMap(new HashMap<>());
+	static final Map<String, Authentication> authenticationMap = Collections.synchronizedMap(new HashMap<>());
 	protected final AlexandriaUiManager manager;
 	private final DisplayNotifierProvider notifierProvider;
 
@@ -119,9 +119,10 @@ public abstract class Resource implements io.intino.alexandria.http.Resource {
 
 		try {
 			authentication.get().invalidate();
-			removeAuthentication(session.id());
 		} catch (CouldNotInvalidateAccessToken error) {
 			Logger.debug(error.getMessage());
+		} finally {
+			removeAuthentication(session.id());
 		}
 	}
 

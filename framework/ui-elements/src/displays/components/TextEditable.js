@@ -4,6 +4,7 @@ import AbstractTextEditable from "../../../gen/displays/components/AbstractTextE
 import TextEditableNotifier from "../../../gen/displays/notifiers/TextEditableNotifier";
 import TextEditableRequester from "../../../gen/displays/requesters/TextEditableRequester";
 import TextField from '@mui/material/TextField';
+import Box from '@mui/material/Box';
 import InputAdornment from '@mui/material/InputAdornment';
 import DisplayFactory from "alexandria-ui-elements/src/displays/DisplayFactory";
 import {withSnackbar} from "alexandria-ui-elements/src/util/notistackCompat";
@@ -14,7 +15,7 @@ import Editor from 'react-simple-wysiwyg';
 import 'alexandria-ui-elements/res/styles/components/fields.css';
 import classnames from "classnames";
 import Theme from "app-elements/gen/Theme";
-import {errorFieldStyles, fieldErrorStyles, outlinedFieldStyles} from "./FieldStyles";
+import {errorFieldStyles, fieldErrorStyles, outlinedFieldHighlightStyles, outlinedFieldStyles} from "./FieldStyles";
 
 const styles = theme => ({
 	default : outlinedFieldStyles(theme),
@@ -99,14 +100,12 @@ class TextEditable extends AbstractTextEditable {
 
 	renderRichEditor = (props) => {
 		const theme = Theme.get();
-		const highlightStyle = this.highlightStyle();
-		const highlightSurfaceStyle = this._highlightSurfaceStyle(highlightStyle);
 		return (
-			<div className={classnames("text-editable-rich-editor", this.state.readonly ? "readonly" : undefined, theme.palette.mode === "dark" ? "dark" : undefined)} style={{...this.style(), ...this.highlightBackgroundStyle()}}>
-				<Editor {...props} containerProps={{ style: { ...highlightStyle, resize: 'vertical', height:'100%'/*, fontSize: '14pt'*/ } }}
+			<Box className={classnames("text-editable-rich-editor", this.state.readonly ? "readonly" : undefined, theme.palette.mode === "dark" ? "dark" : undefined)} style={this.style()} sx={{"&&& .rsw-editor": this._highlightSurfaceStyle(this.highlightStyle())}}>
+				<Editor {...props} containerProps={{ style: { resize: 'vertical', height:'100%'/*, fontSize: '14pt'*/ } }}
 						value={this.state.value} disabled={this.state.readonly}
 						onChange={this.handleChange.bind(this)} />
-			</div>
+			</Box>
 		);
 	};
 
@@ -118,14 +117,12 @@ class TextEditable extends AbstractTextEditable {
 		const placeholder = !this.state.readonly && error == null && this.props.placeholder !== "" ? this.translate(this.props.placeholder) : undefined;
 		const shrink = error != null ? true : (this.state.readonly ? true : this.props.shrink !== null ? this.props.shrink : undefined);
 		const theme = Theme.get();
-		const highlightStyle = this.highlightStyle();
-		const highlightSurfaceStyle = this._highlightSurfaceStyle(highlightStyle);
 
 		return (
-			<div style={{position:"relative",...this.style(), ...this.highlightBackgroundStyle()}} className={theme.palette.mode === "dark" ? "dark" : undefined}>
+			<div style={{position:"relative",...this.style()}} className={theme.palette.mode === "dark" ? "dark" : undefined}>
 				{(!this.state.readonly && error != null && !this.state.isFocused) && <div id={this.props.id + "-error"} className={classes.error}>{error}</div>}
 				<TextField {...props} format={this.variant("body1")} className={classnames(classes.default, error != null ? classes.errorField : undefined)} label={label}
-						   sx={{"& .MuiOutlinedInput-root": highlightSurfaceStyle}}
+						   sx={outlinedFieldHighlightStyles(this.state.highlighted)}
 						   onKeyPress={this.handleKeypress.bind(this)} type={type} autoFocus={this.props.focused}
 						   placeholder={placeholder} multiline={this._multiline()} rows={this._rowsCount()}
 						   helperText={this.state.readonly ? undefined : this.props.helperText}
@@ -141,7 +138,7 @@ class TextEditable extends AbstractTextEditable {
 								   maxLength: props != null ? props.maxLength : undefined
 							   },
 							   input: {
-							   style: { borderRadius: "16px", ...this.highlightBackgroundStyle(), ...highlightStyle },
+							   style: { borderRadius: "8px" },
 								   readOnly: this.state.readonly,
 								   startAdornment: this.props.prefix !== undefined ? <InputAdornment position="start">{this.props.prefix}</InputAdornment> : undefined,
 								   endAdornment: this.props.suffix !== undefined ? <InputAdornment position="end">{this.props.suffix}</InputAdornment> : undefined
@@ -160,14 +157,12 @@ class TextEditable extends AbstractTextEditable {
 		const shrink = error != null ? true : (this.state.readonly ? true : this.props.shrink !== null ? this.props.shrink : undefined);
 		const theme = Theme.get();
 		const definitions = this._maskDefinitions();
-		const highlightStyle = this.highlightStyle();
-		const highlightSurfaceStyle = {...this.highlightBackgroundStyle(), ...highlightStyle};
 
 		return (
-			<div style={{position:"relative",...this.style(), ...this.highlightBackgroundStyle()}} className={theme.palette.mode === "dark" ? "dark" : undefined}>
+			<div style={{position:"relative",...this.style()}} className={theme.palette.mode === "dark" ? "dark" : undefined}>
 				{(!this.state.readonly && error != null && !this.state.isFocused) && <div id={this.props.id + "-error"} className={classes.error}>{error}</div>}
 				<MaskedTextField {...props} format={this.variant("body1")} className={classnames(classes.default, error != null ? classes.errorField : undefined)} label={label}
-								sx={{"& .MuiOutlinedInput-root": highlightSurfaceStyle}}
+								sx={outlinedFieldHighlightStyles(this.state.highlighted)}
 								onKeyPress={this.handleKeypress.bind(this)} type={type} autoFocus={this.props.focused}
 								placeholder={placeholder} multiline={this._multiline()} rows={this._rowsCount()}
 								helperText={this.state.readonly ? undefined : this.props.helperText}
@@ -183,7 +178,7 @@ class TextEditable extends AbstractTextEditable {
 										maxLength: props != null ? props.maxLength : undefined
 									},
 									input: {
-										style: { borderRadius: "16px", ...this.highlightBackgroundStyle(), ...highlightStyle },
+										style: { borderRadius: "8px" },
 										readOnly: this.state.readonly,
 										startAdornment: this.props.prefix !== undefined ? <InputAdornment position="start">{this.props.prefix}</InputAdornment> : undefined,
 										endAdornment: this.props.suffix !== undefined ? <InputAdornment position="end">{this.props.suffix}</InputAdornment> : undefined

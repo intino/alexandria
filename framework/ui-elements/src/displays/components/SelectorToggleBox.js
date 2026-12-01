@@ -7,8 +7,24 @@ import SelectorToggleBoxRequester from "../../../gen/displays/requesters/Selecto
 import Divider from './Divider';
 import DisplayFactory from 'alexandria-ui-elements/src/displays/DisplayFactory';
 import {withSnackbar} from "alexandria-ui-elements/src/util/notistackCompat";
+import {fieldControlStyles, fieldPalette} from "./FieldStyles";
+import 'alexandria-ui-elements/res/styles/components/fields.css';
 
-const styles = theme => ({});
+const styles = theme => ({
+	group: {
+		gap: "4px",
+		"& .MuiToggleButton-root": {
+			...fieldControlStyles,
+			margin: 0,
+			border: `1px solid ${fieldPalette(theme).borderColor}`,
+			borderRadius: "8px !important",
+			boxShadow: "none",
+		},
+		"& .MuiToggleButton-root.Mui-selected": {
+			borderColor: fieldPalette(theme).focusColor,
+		},
+	},
+});
 
 class SelectorToggleBox extends AbstractSelectorToggleBox {
 
@@ -30,7 +46,7 @@ class SelectorToggleBox extends AbstractSelectorToggleBox {
 		const multi = this.props.multipleSelection;
 		if (children.length <= 0) return (<div></div>);
 		return (
-            <ToggleButtonGroup exclusive={!multi} orientation={this.props.layout.toLowerCase()}
+            <ToggleButtonGroup className={this.props.classes.group} exclusive={!multi} orientation={this.props.layout.toLowerCase()}
                                style={{...this.style(), ...this.highlightBackgroundStyle(), ...this.highlightStyle()}} size={this._size()}
                                value={this.state.selection} onChange={this.handleChange.bind(this)}>
 				{React.Children.map(children, (child, i) => { return this.renderChild(child, i); })}
