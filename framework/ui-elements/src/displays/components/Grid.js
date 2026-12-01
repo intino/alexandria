@@ -79,7 +79,8 @@ const styles = theme => ({
             zIndex: 4,
         },
         "& .MuiTableCell-root": {
-            padding: "2px 8px",
+            paddingLeft: "8px",
+            paddingRight: "8px",
             fontSize: "inherit",
             borderBottomColor: collectionPalette(theme).rowBorderColor,
             background: "transparent",
@@ -136,15 +137,6 @@ const styles = theme => ({
         },
         "& .MuiTableBody-root .MuiTableCell-paddingCheckbox": {
             background: "transparent",
-        },
-    },
-    compactTable: {
-        "& .MuiTableBody-root .MuiTableRow-root": {
-            height: "calc(1.35em + 3px)",
-        },
-        "& .MuiTableBody-root .MuiTableCell-root": {
-            paddingTop: "1px",
-            paddingBottom: "1px",
         },
     },
     gridRow: {
@@ -546,7 +538,7 @@ class Grid extends AbstractGrid {
                     >
                         {this.state.contentCleared || this.state.rows.length === 0 ? this.emptyRowsView() :
                             <div style={this.gridContentStyle(columns)}>
-                                <Table size="small" stickyHeader className={classNames(classes.gridTable, {[classes.compactTable]: this.props.density === "Compact"})} style={{...this.tableStyle(columns, showCheckbox), tableLayout:'fixed', background:isDark ? palette.viewportBackground : undefined}}>
+                                <Table size={this.props.density === "Compact" ? "small" : "medium"} stickyHeader className={classes.gridTable} style={{...this.tableStyle(columns, showCheckbox), tableLayout:'fixed', background:isDark ? palette.viewportBackground : undefined}}>
                                     <TableHead>
                                         <TableRow style={isDark ? { background: palette.headerBackground } : undefined}>
                                             {showCheckbox &&
