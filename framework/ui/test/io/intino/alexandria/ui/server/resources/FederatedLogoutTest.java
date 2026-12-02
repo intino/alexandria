@@ -27,7 +27,8 @@ public class FederatedLogoutTest {
             assertNull(action.session.token());
             assertFalse(Resource.authenticationIdMap.containsKey(action.session.id()));
             assertFalse(Resource.authenticationMap.containsKey("auth"));
-            assertNull(authentication.accessToken());
+            // Local notification handling must not call the remote invalidate operation.
+            assertNotNull(authentication.accessToken());
             assertEquals(1, resource.redirects);
         } finally {
             Resource.authenticationIdMap.remove(action.session.id());
