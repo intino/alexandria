@@ -145,17 +145,9 @@ const styles = theme => ({
             paddingBottom: "2px",
         },
     },
-    compactTable: {
-        "& .MuiTableHead-root .MuiTableCell-root": {
-            paddingTop: "2px",
-            paddingBottom: "2px",
-        },
+    comfortableTable: {
         "& .MuiTableBody-root .MuiTableRow-root": {
-            height: "calc(1.35em + 3px)",
-        },
-        "& .MuiTableBody-root .MuiTableCell-root": {
-            paddingTop: "1px",
-            paddingBottom: "1px",
+            height: "calc(2.7em + 5px)",
         },
     },
     gridRow: {
@@ -372,7 +364,7 @@ const OverflowTooltip = ({ title, children }) => {
     const [overflowing, setOverflowing] = React.useState(false);
     const checkOverflow = (event) => {
         const element = event.currentTarget;
-        setOverflowing(element.scrollWidth > element.clientWidth);
+        setOverflowing(element.scrollWidth > element.clientWidth || element.scrollHeight > element.clientHeight);
         if (children.props.onMouseEnter != null) children.props.onMouseEnter(event);
     };
     return (
@@ -519,7 +511,6 @@ class Grid extends AbstractGrid {
     renderGrid = () => {
         const showCheckbox = this.props.selection != null && this.allowMultiSelection();
         const { classes } = this.props;
-        const compact = this.props.density === "Compact";
         const comfortable = this.props.density === "Comfortable";
         const selectorColumnsDisabled = this.selectorColumns().length <= 0;
         const columns = this.columns();
@@ -559,7 +550,7 @@ class Grid extends AbstractGrid {
                     >
                         {this.state.contentCleared || this.state.rows.length === 0 ? this.emptyRowsView() :
                             <div style={this.gridContentStyle(columns)}>
-                                <Table size={comfortable ? "medium" : "small"} stickyHeader className={classNames(classes.gridTable, {[classes.normalTable]: !compact && !comfortable, [classes.compactTable]: compact})} style={{...this.tableStyle(columns, showCheckbox), tableLayout:'fixed', background:isDark ? palette.viewportBackground : undefined}}>
+                                <Table size="small" stickyHeader className={classNames(classes.gridTable, classes.normalTable, {[classes.comfortableTable]: comfortable})} style={{...this.tableStyle(columns, showCheckbox), tableLayout:'fixed', background:isDark ? palette.viewportBackground : undefined}}>
                                     <TableHead>
                                         <TableRow style={isDark ? { background: palette.headerBackground } : undefined}>
                                             {showCheckbox &&
@@ -1347,11 +1338,22 @@ class Grid extends AbstractGrid {
         };
         const cellValues = this.cellValues(data.row, column.name);
         if (cellValues != null) return this.renderValues(column, data, cellValues, style, pill);
+        const multiline = this.props.density === "Comfortable" && pill == null && (type === "Text" || type === "Link");
+        if (multiline) {
+            Object.assign(truncationStyle, {
+                display: "-webkit-box",
+                WebkitBoxOrient: "vertical",
+                WebkitLineClamp: 2,
+                whiteSpace: "normal",
+                overflowWrap: "anywhere",
+                lineHeight: 1.35,
+            });
+        }
         const numericColumnInfo = this._getNumericColumnInfo(column.name);
         const formattedValue = this._formatNumericValue(value, column, numericColumnInfo);
         if (type === "Icon") return (<Icon icon={value} color={color}/>);
         else if (type === "MaterialIcon") return (<MaterialIcon icon={value} color={color}/>);
-        else if (type === "Link" && data.row.selectable) return (<OverflowTooltip title={value}><Link className={classNames(classes.link, pill)} style={{display: "block", ...style, ...truncationStyle}} component="button" onClick={this.handleCellClick.bind(this, column, data)}>{value}</Link></OverflowTooltip>);
+        else if (type === "Link" && data.row.selectable) return (<OverflowTooltip title={value}><Link className={classNames(classes.link, pill)} style={{display: "block", textAlign: multiline ? "left" : undefined, ...style, ...truncationStyle}} component="button" onClick={this.handleCellClick.bind(this, column, data)}>{value}</Link></OverflowTooltip>);
         else if (this._isRightAlignedColumn(column, numericColumnInfo)) return (<OverflowTooltip title={formattedValue}><div className={pill} style={{textAlign:'right',marginLeft:'auto',...style,...truncationStyle}}>{formattedValue}</div></OverflowTooltip>);
         return (<OverflowTooltip title={value}><div className={pill} style={{...style,...truncationStyle}}>{value}</div></OverflowTooltip>);
     };
