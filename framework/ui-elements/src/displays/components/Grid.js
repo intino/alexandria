@@ -380,7 +380,6 @@ class Grid extends AbstractGrid {
         super(props);
         this.notifier = new GridNotifier(this);
         this.requester = new GridRequester(this);
-        this.lastLoadedPage = [];
         this.lastRow = 0;
         this.grid = null;
         this.gridCanvasRef = React.createRef();
@@ -428,6 +427,7 @@ class Grid extends AbstractGrid {
     };
 
     componentDidMount() {
+        this.paginationUnmounted = false;
         super.componentDidMount();
         window.addEventListener('resize', this.handleWindowResize);
         this.observeViewportContainer();
@@ -435,11 +435,16 @@ class Grid extends AbstractGrid {
 
     componentDidUpdate() {
         if (this.measures != null && !this.measures.fontsFromTable && this.gridFonts().fromTable) this.forceUpdate();
-        window.setTimeout(() => this.restoreHorizontalScroll(), 10);
-        if (!this.state.loading) window.setTimeout(() => this.loadNextPageIfRequired(), 1000);
+        window.clearTimeout(this.restoreScrollTimer);
+        this.restoreScrollTimer = window.setTimeout(() => this.restoreHorizontalScroll(), 10);
+        if (!this.state.loading) this.scheduleNextPageCheck(1000);
     };
 
     componentWillUnmount() {
+        this.paginationUnmounted = true;
+        window.clearTimeout(this.nextPageCheckTimer);
+        window.clearTimeout(this.nextPageRequestTimer);
+        window.clearTimeout(this.restoreScrollTimer);
         if (this.rowTooltipTimer != null) {
             window.clearTimeout(this.rowTooltipTimer);
             this.rowTooltipTimer = null;
@@ -1547,32 +1552,43 @@ class Grid extends AbstractGrid {
 
     handleScroll = (event) => {
         this.saveHorizontalScroll();
-        const target = event != null ? event.target : null;
-        if (target == null) return;
-        if (this.state.rows.length === 0) return;
-        const hasMore = this.state.rows.length < this.state.itemCount;
-        const nearBottom = target.scrollTop + target.clientHeight >= target.scrollHeight - 100;
-        if (!hasMore || !nearBottom || this.loadingNextPage) return;
-        const nextPage = this.pageOf(this.state.rows.length);
-        if (this.lastLoadedPage[nextPage]) return;
-        this.lastLoadedPage[nextPage] = true;
-        this.loadingNextPage = true;
-        this.requester.loadNextPage();
+        this.loadNextPageIfRequired(true);
     };
 
-    loadNextPageIfRequired = () => {
-        if (this.loadingNextPage) return;
+    scheduleNextPageCheck = (delay = 0) => {
+        window.clearTimeout(this.nextPageCheckTimer);
+        if (this.paginationUnmounted) return;
+        this.nextPageCheckTimer = window.setTimeout(() => this.loadNextPageIfRequired(), delay);
+    };
+
+    loadNextPageIfRequired = (retryEmpty = false) => {
+        if (this.paginationUnmounted || this.loadingNextPage || this.state.loading) return;
+        if (this.paginationEmpty && !retryEmpty) return;
         if (this.state.rows.length === 0) return;
         const hasMore = this.state.rows.length < this.state.itemCount;
+        if (!hasMore) return;
         const scrollableTarget = this.gridCanvasRef.current;
-        if (scrollableTarget == null || scrollableTarget.offsetHeight === 0) {
-            window.setTimeout(() => this.loadNextPageIfRequired(), 100);
+        if (scrollableTarget == null || scrollableTarget.clientHeight === 0) {
+            this.scheduleNextPageCheck(100);
             return;
         }
-        const scrollIsVisible = scrollableTarget.scrollHeight - 100 > scrollableTarget.offsetHeight;
-        if (!hasMore || scrollIsVisible) return;
+        const nearBottom = scrollableTarget.scrollTop + scrollableTarget.clientHeight >= scrollableTarget.scrollHeight - 100;
+        if (!nearBottom) return;
         this.loadingNextPage = true;
-        this.requester.loadNextPage();
+        this.nextPageRequestTimer = window.setTimeout(() => {
+            this.loadingNextPage = false;
+            // Reload before retrying: loadNextPage may have advanced on the server.
+            this.paginationNeedsReload = true;
+        }, 30000);
+        try {
+            if (this.paginationNeedsReload) this.requester.changePage(0);
+            else this.requester.loadNextPage();
+        } catch (error) {
+            window.clearTimeout(this.nextPageRequestTimer);
+            this.loadingNextPage = false;
+            this.paginationNeedsReload = true;
+            this.showError(error.message);
+        }
     };
 
     rowInfo = (index, value, address, color, backgroundColor) => {
@@ -1631,6 +1647,9 @@ class Grid extends AbstractGrid {
     };
 
     addRows = (newRows) => {
+        window.clearTimeout(this.nextPageRequestTimer);
+        this.loadingNextPage = false;
+        this.paginationEmpty = newRows.length === 0;
         if (this.state.columns.length === 0) {
             this.pendingRows = this.pendingRows.concat(newRows);
             return;
@@ -1651,11 +1670,8 @@ class Grid extends AbstractGrid {
                 }
                 rows.push(row);
             }
-            const page = this.pageOf(rows.length-1);
-            this.lastLoadedPage[page] = true;
-            this.loadingNextPage = false;
             return { rows: rows, loading: false, contentCleared: false };
-        }, () => window.setTimeout(() => this.loadNextPageIfRequired(), 0));
+        }, () => { if (newRows.length > 0) this.scheduleNextPageCheck(); });
     };
 
     pageOf = (index) => {
@@ -1761,7 +1777,7 @@ class Grid extends AbstractGrid {
         this.setState({columnsOrdering: value}, () => {
             window.dispatchEvent(new Event('resize'));
             this.scrollToRow(index);
-            window.setTimeout(() => this.loadNextPageIfRequired(), 0);
+            this.scheduleNextPageCheck();
         });
     };
 
@@ -1770,7 +1786,7 @@ class Grid extends AbstractGrid {
         this.setState({visibleColumns: this.visibleColumnsArrayOf(value)}, () => {
             window.dispatchEvent(new Event('resize'));
             this.scrollToRow(index);
-            window.setTimeout(() => this.loadNextPageIfRequired(), 0);
+            this.scheduleNextPageCheck();
         });
     };
 
@@ -1799,8 +1815,11 @@ class Grid extends AbstractGrid {
     };
 
     clearContainer = (params) => {
+        window.clearTimeout(this.nextPageCheckTimer);
+        window.clearTimeout(this.nextPageRequestTimer);
+        this.paginationNeedsReload = false;
+        this.paginationEmpty = false;
         if (super.clearContainer) super.clearContainer(params);
-        this.lastLoadedPage = [];
         this.lastRow = 0;
         this.loadingNextPage = false;
         this.pendingRows = [];

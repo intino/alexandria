@@ -39,7 +39,7 @@ public class SignDocument<DN extends SignDocumentNotifier, B extends Box> extend
 
     public SignDocument(B box) {
         super(box);
-        _signFormat(SignFormat.PAdES);
+        _signFormat(SignFormat.CAdES);
     }
 
     public void document(URL document) {

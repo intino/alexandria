@@ -9,6 +9,47 @@ import static org.junit.Assert.*;
 
 public class AuthenticateCallbackFailureResourceTest {
     @Test
+    public void spanishMessagesAreImpersonal() {
+        String page = AuthenticateCallbackFailureResource.page("https://app.example/", "es-ES");
+        assertTrue(page.contains("No se ha podido iniciar sesi\u00f3n"));
+        assertTrue(page.contains("No se ha podido completar la conexi\u00f3n"));
+        assertTrue(page.contains("Se puede reintentar dentro de unos minutos."));
+        assertFalse(page.contains("No hemos"));
+    }
+
+    @Test
+    public void englishMessagesAndActionsAreTranslated() {
+        String page = AuthenticateCallbackFailureResource.page("https://app.example/", "en-GB,en;q=0.9,es;q=0.8");
+        assertTrue(page.contains("<html lang=\"en\">"));
+        assertTrue(page.contains("Unable to sign in"));
+        assertTrue(page.contains("The connection to the sign-in system could not be completed."));
+        assertTrue(page.contains(">Back to home</a>"));
+        assertTrue(page.contains(">Retry</a>"));
+        assertTrue(page.contains("?retry=true&amp;language=en"));
+        assertFalse(page.contains("No se ha podido"));
+    }
+
+    @Test
+    public void missingLanguageDefaultsToSpanish() {
+        for (String language : new String[]{null, ""}) {
+            String page = AuthenticateCallbackFailureResource.page("https://app.example/", language);
+            assertTrue(page.contains("<html lang=\"es\">"));
+            assertTrue(page.contains("No se ha podido completar"));
+            assertFalse(page.contains("<script>"));
+        }
+    }
+
+    @Test
+    public void unsupportedLanguagesUseEnglishSourceMessages() {
+        for (String language : new String[]{"fr-FR", "<script>"}) {
+            String page = AuthenticateCallbackFailureResource.page("https://app.example/", language);
+            assertTrue(page.contains("<html lang=\"en\">"));
+            assertTrue(page.contains("Unable to sign in"));
+            assertFalse(page.contains("<script>"));
+        }
+    }
+
+    @Test
     public void pageRespectsApplicationBasePath() {
         String page = AuthenticateCallbackFailureResource.page("https://app.example/demo/");
         assertTrue(page.contains("href=\"https://app.example/demo/\""));

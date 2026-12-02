@@ -169,6 +169,8 @@ export default class Display extends PassiveView {
     };
 
     componentWillUnmount() {
+        if (this.messageTimeout != null) window.clearTimeout(this.messageTimeout);
+        if (this.snack != null) this.props.closeSnackbar(this.snack);
         if (this.notifier != null) this.notifier.detached();
     };
 

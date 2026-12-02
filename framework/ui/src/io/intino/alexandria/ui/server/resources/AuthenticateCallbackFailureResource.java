@@ -1,8 +1,11 @@
 package io.intino.alexandria.ui.server.resources;
 
+import io.intino.alexandria.I18n;
 import io.intino.alexandria.exceptions.AlexandriaException;
 import io.intino.alexandria.ui.server.AlexandriaUiManager;
 import io.intino.alexandria.ui.services.AuthService;
+
+import java.util.Locale;
 
 public class AuthenticateCallbackFailureResource extends Resource {
 
@@ -19,16 +22,29 @@ public class AuthenticateCallbackFailureResource extends Resource {
         }
         manager.writeHeader("Content-Security-Policy", "default-src 'none'; style-src 'unsafe-inline'; base-uri 'none'; frame-ancestors 'none'");
         manager.writeHeader("Referrer-Policy", "no-referrer");
-        manager.write(page(manager.baseUrl()));
+        String language = manager.fromQuery("language");
+        if (language == null || language.isBlank()) language = manager.fromHeader("Accept-Language");
+        manager.write(page(manager.baseUrl(), language));
     }
 
     static String page(String baseUrl) {
+        return page(baseUrl, "es");
+    }
+
+    static String page(String baseUrl, String language) {
+        String selectedLanguage = language == null || language.isBlank() ? "es"
+                : Locale.forLanguageTag(language.split(",", 2)[0].split(";", 2)[0].trim()).getLanguage();
+        if (!"es".equals(selectedLanguage)) selectedLanguage = "en";
+        String title = escape(I18n.translate("Unable to sign in", selectedLanguage));
+        String message = escape(I18n.translate("The connection to the sign-in system could not be completed. Another attempt can be made in a few minutes.", selectedLanguage));
+        String homeLabel = escape(I18n.translate("Back to home", selectedLanguage));
+        String retryLabel = escape(I18n.translate("Retry", selectedLanguage));
         String base = baseUrl.replaceAll("/+$", "");
         String home = escape(base + "/");
-        String retry = escape(base + AuthService.AuthenticationFailurePath + "?retry=true");
-        return "<!doctype html><html lang=\"es\"><head><meta charset=\"utf-8\">"
+        String retry = escape(base + AuthService.AuthenticationFailurePath + "?retry=true" + ("en".equals(selectedLanguage) ? "&language=en" : ""));
+        return "<!doctype html><html lang=\"" + selectedLanguage + "\"><head><meta charset=\"utf-8\">"
                 + "<meta name=\"viewport\" content=\"width=device-width, initial-scale=1\">"
-                + "<title>No se ha podido iniciar sesi&oacute;n</title><style>"
+                + "<title>" + title + "</title><style>"
                 + ":root{color-scheme:light dark;--bg:#f4f7fb;--panel:#fff;--text:#25364b;--muted:#60748d;--border:#dce5ef;--footer:#f8fafc;--accent:#1468ab}"
                 + "*{box-sizing:border-box}body{margin:0;min-height:100vh;min-height:100dvh;display:grid;place-items:center;padding:24px;"
                 + "font-family:'Trebuchet MS',sans-serif;color:var(--text);background:radial-gradient(ellipse at top,var(--panel),var(--bg))}"
@@ -42,9 +58,9 @@ public class AuthenticateCallbackFailureResource extends Resource {
                 + "@media(prefers-color-scheme:dark){:root{--bg:#0e1724;--panel:#172334;--text:#e5edf7;--muted:#b3c2d5;--border:#425570;--footer:#121d2c;--accent:#327bb7}}"
                 + "@media(max-width:400px){header,section,footer{padding:20px}footer a{width:100%;text-align:center}}"
                 + "</style></head><body><main aria-labelledby=\"failure-title\"><header>"
-                + "<h1 id=\"failure-title\">No se ha podido iniciar sesi&oacute;n</h1></header><section>"
-                + "<p>No hemos podido completar la conexi&oacute;n con el sistema de inicio de sesi&oacute;n. Int&eacute;ntalo de nuevo dentro de unos minutos.</p>"
-                + "</section><footer><a href=\"" + home + "\">Volver al inicio</a><a href=\"" + retry + "\">Reintentar</a>"
+                + "<h1 id=\"failure-title\">" + title + "</h1></header><section>"
+                + "<p>" + message + "</p>"
+                + "</section><footer><a href=\"" + home + "\">" + homeLabel + "</a><a href=\"" + retry + "\">" + retryLabel + "</a>"
                 + "</footer></main></body></html>";
     }
 

@@ -13,6 +13,7 @@ public class AlexandriaHttpSession<C extends Client> implements Session<C> {
 	private ClientProvider<C> clientProvider;
 	private Function<String, String> loginListener;
 	private Consumer<Boolean> logoutListener;
+	private final java.util.List<Runnable> logoutCleanups = new java.util.concurrent.CopyOnWriteArrayList<>();
 
 	public AlexandriaHttpSession(String id) {
 		this.id = id;
@@ -67,8 +68,19 @@ public class AlexandriaHttpSession<C extends Client> implements Session<C> {
 
 	@Override
 	public void logout() {
-		if (logoutListener != null)
-			logoutListener.accept(true);
+		try {
+			if (logoutListener != null) logoutListener.accept(true);
+		} finally {
+			for (Runnable cleanup : logoutCleanups) {
+				if (!logoutCleanups.remove(cleanup)) continue;
+				try { cleanup.run(); }
+				catch (Throwable e) { System.getLogger(AlexandriaHttpSession.class.getName()).log(System.Logger.Level.ERROR, "Could not clean up session resources", e); }
+			}
+		}
+	}
+
+	public void onLogoutCleanup(Runnable cleanup) {
+		logoutCleanups.add(cleanup);
 	}
 
 }

@@ -56,10 +56,16 @@ public class UIClient<S extends Soul> extends AlexandriaHttpClient {
 
     @Override
     public void destroy() {
-        synchronized (pendingLock) {
-            pendingMessages.clear();
+        try {
+            if (soul != null) soul.destroy();
+        } finally {
+            soul = null;
+            cookies = null;
+            synchronized (pendingLock) {
+                pendingMessages.clear();
+            }
+            super.destroy();
         }
-        super.destroy();
     }
 
     private void flushPendingMessagesLocked() {

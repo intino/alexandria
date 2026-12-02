@@ -4,18 +4,27 @@ import io.intino.alexandria.http.pushservice.Client;
 import org.eclipse.jetty.websocket.api.Callback;
 import org.eclipse.jetty.websocket.api.Session;
 
-import java.util.*;
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.List;
+import java.util.Map;
+import java.util.concurrent.ScheduledFuture;
+import java.util.concurrent.ScheduledThreadPoolExecutor;
+import java.util.concurrent.TimeUnit;
+import java.util.concurrent.atomic.AtomicInteger;
 import java.util.stream.Stream;
 
 import static java.util.stream.Collectors.toMap;
 
 public class AlexandriaHttpClient implements Client {
-	private Session session;
+	private static final ScheduledThreadPoolExecutor QueueScheduler = queueScheduler();
+	private volatile Session session;
 	private final Map<String, String> queryString;
 	private String language = null;
 	private Integer timezoneOffset = null;
 	private final List<String> messagesQueue = new ArrayList<>();
-	private Timer queueTimer;
+	private ScheduledFuture<?> queueTask;
+	private boolean destroyed;
 
 	public AlexandriaHttpClient(Session session) {
 		this.session = session;
@@ -67,21 +76,27 @@ public class AlexandriaHttpClient implements Client {
 	}
 
 	@Override
-	public boolean send(String message) {
-		if (!session.isOpen()) return false;
+	public synchronized boolean send(String message) {
+		if (destroyed || !session.isOpen()) return false;
 
 		session.sendText(message, Callback.from(() -> {
-			if (messagesQueue.contains(message)) messagesQueue.remove(message);
+			synchronized (AlexandriaHttpClient.this) {
+				messagesQueue.remove(message);
+			}
 		}, throwable -> {
-			if (!messagesQueue.contains(message)) messagesQueue.add(message);
+			synchronized (AlexandriaHttpClient.this) {
+				if (!destroyed && !messagesQueue.contains(message)) messagesQueue.add(message);
+			}
 		}));
 
 		return true;
 	}
 
 	@Override
-	public void destroy() {
-		if (queueTimer != null) queueTimer.cancel();
+	public synchronized void destroy() {
+		destroyed = true;
+		if (queueTask != null) queueTask.cancel(false);
+		queueTask = null;
 		messagesQueue.clear();
 	}
 
@@ -103,13 +118,32 @@ public class AlexandriaHttpClient implements Client {
 	}
 
 	private void runQueueManager() {
-		queueTimer = new Timer("alexandria http queue timer");
-		queueTimer.scheduleAtFixedRate(new TimerTask() {
-			@Override
-			public void run() {
-				if (!session.isOpen()) messagesQueue.clear();
-				messagesQueue.forEach(message -> send(message));
+		queueTask = QueueScheduler.scheduleWithFixedDelay(this::retryQueuedMessages, 1000, 1000, TimeUnit.MILLISECONDS);
+	}
+
+	private synchronized void retryQueuedMessages() {
+		if (destroyed) return;
+		if (!session.isOpen()) {
+			messagesQueue.clear();
+			return;
+		}
+		for (String message : new ArrayList<>(messagesQueue)) {
+			try {
+				send(message);
+			} catch (RuntimeException error) {
+				System.getLogger(AlexandriaHttpClient.class.getName()).log(System.Logger.Level.ERROR, "Could not retry client message", error);
 			}
-		}, 1000, 1000);
+		}
+	}
+
+	private static ScheduledThreadPoolExecutor queueScheduler() {
+		AtomicInteger thread = new AtomicInteger();
+		ScheduledThreadPoolExecutor executor = new ScheduledThreadPoolExecutor(2, task -> {
+			Thread worker = new Thread(task, "alexandria client queues-" + thread.incrementAndGet());
+			worker.setDaemon(true);
+			return worker;
+		});
+		executor.setRemoveOnCancelPolicy(true);
+		return executor;
 	}
 }

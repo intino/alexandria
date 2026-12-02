@@ -194,6 +194,14 @@ export default class Actionable extends AbstractActionable {
         this.registerShortcut();
     };
 
+    componentWillUnmount() {
+        document.removeEventListener("keydown", this.shortcutKeyDown);
+        document.removeEventListener("keyup", this.shortcutKeyUp);
+        this.shortcutKeyDown = null;
+        this.shortcutKeyUp = null;
+        super.componentWillUnmount();
+    };
+
 	render = () => {
 		if (!this.state.visible) return (<React.Fragment/>);
 		return (
@@ -450,11 +458,12 @@ export default class Actionable extends AbstractActionable {
 	};
 
 	registerShortcut = () => {
+	    if (this.shortcutKeyDown != null) return;
 	    const shortcut = this.props.shortcut;
 	    if (shortcut == null) return;
         const widget = this;
         widget.pressed = [];
-        document.addEventListener("keydown", (event) => {
+        this.shortcutKeyDown = (event) => {
             widget.pressed[event.key.toLowerCase()] = true;
 
             if ((!shortcut.ctrlKey || ((widget.pressed["control"] || widget.pressed["meta"]) && shortcut.ctrlKey)) &&
@@ -465,10 +474,12 @@ export default class Actionable extends AbstractActionable {
                 widget.execute();
                 return false;
             }
-        });
-        document.addEventListener("keyup", (event) => {
+        };
+        this.shortcutKeyUp = (event) => {
             delete widget.pressed[event.key.toLowerCase()];
-        });
+        };
+        document.addEventListener("keydown", this.shortcutKeyDown);
+        document.addEventListener("keyup", this.shortcutKeyUp);
 	};
 
 	_fieldKeycode = (pos) => {
