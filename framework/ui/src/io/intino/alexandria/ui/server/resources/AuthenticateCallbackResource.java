@@ -51,9 +51,14 @@ public class AuthenticateCallbackResource extends Resource {
     }
 
     private String callbackUrl(AuthenticateCallbackAction action) {
-        String callback = action.session.browser().preference("callback");
-        if (callback == null || callback.isEmpty()) callback = manager.baseUrl() + manager.userHomePath();
-        return callback;
+        return consumeCallbackUrl(action.session, manager.baseUrl() + manager.userHomePath());
+    }
+
+    static String consumeCallbackUrl(UISession session, String fallback) {
+        String callback = session.browser().preference("callback");
+        session.browser().add("callback", null);
+        return callback == null || callback.isEmpty() || AlexandriaUiManager.isAuthenticationCallback(callback)
+                ? fallback : callback;
     }
 
     private void verifyAccessToken() throws CouldNotObtainAccessToken {
