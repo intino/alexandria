@@ -99,8 +99,19 @@ public class AlexandriaUiManager extends AlexandriaHttpManager<PushService> {
 
 	@Override
 	public void redirect(String location) {
-		currentSession().browser().add("callback", requestUrl());
+		if (!isAuthenticationCallback(requestUrl()))
+			currentSession().browser().add("callback", requestUrl());
 		super.redirect(location);
+	}
+
+	public static boolean isAuthenticationCallback(String url) {
+		if (url == null) return false;
+		try {
+			String path = java.net.URI.create(url).getPath();
+			return path != null && path.matches(".*/authenticate-callback(?:[-/].*)?");
+		} catch (IllegalArgumentException error) {
+			return true;
+		}
 	}
 
 	private String languageOf(String language) {
