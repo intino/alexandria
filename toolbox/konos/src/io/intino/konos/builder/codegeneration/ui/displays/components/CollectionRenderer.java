@@ -124,7 +124,8 @@ public class CollectionRenderer<T extends Collection> extends SizedRenderer<T> {
 			var multiple = column.asMultiple();
 			if (multiple.singularLabel() != null) result.add("singularLabel", multiple.singularLabel());
 			if (multiple.pluralLabel() != null) result.add("pluralLabel", multiple.pluralLabel());
-		} else if (column.sortable()) result.add("sortable", true);
+		}
+		if (column.sortable()) result.add("sortable", true);
 		if (column.fixed()) result.add("fixed", column.fixed());
 		if (column.pattern() != null) result.add("pattern", column.pattern());
 		result.add("itemClass", element.itemClass() != null ? element.itemClass() : "java.lang.Void");

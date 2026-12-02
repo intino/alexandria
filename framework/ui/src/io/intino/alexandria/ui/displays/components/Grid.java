@@ -114,7 +114,7 @@ public class Grid<DN extends GridNotifier, B extends Box, Item> extends Abstract
     }
 
     public void sort(GridSortInfo info) {
-        if (sortColumnListener == null || isMultipleColumn(info.column())) return;
+        if (sortColumnListener == null) return;
         SortColumnEvent.Mode mode = info.mode() != null ? SortColumnEvent.Mode.from(info.mode()) : SortColumnEvent.Mode.None;
         notifier.refreshSort(info);
         sortColumnListener.accept(new SortColumnEvent(this, column(info.column()), mode));

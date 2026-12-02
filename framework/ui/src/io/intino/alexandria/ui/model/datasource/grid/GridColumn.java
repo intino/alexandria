@@ -84,7 +84,7 @@ public class GridColumn<T> {
 	}
 
 	public boolean sortable() {
-		return sortable && !multiple;
+		return sortable;
 	}
 
 	public GridColumn sortable(boolean sortable) {
