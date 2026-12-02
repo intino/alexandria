@@ -12,10 +12,17 @@ class GoogleApiLoader extends I18nComponent {
     };
 
     componentDidMount() {
+        this.unmounted = false;
         this.loadScript();
     };
 
     componentWillUnmount() {
+        this.unmounted = true;
+        window.clearTimeout(this.loadTimer);
+        if (this.script != null) {
+            this.script.removeEventListener("error", this.handleScriptError);
+            if (this.script.onerror === this.handleScriptError) this.script.onerror = null;
+        }
         if (window.__alexandriaGoogleMapsInit === this.handleScriptLoad) delete window.__alexandriaGoogleMapsInit;
     };
 
@@ -35,6 +42,7 @@ class GoogleApiLoader extends I18nComponent {
         }
 
         const existingScript = document.getElementById(this.scriptId);
+        this.script = existingScript;
         if (existingScript != null) {
             if (existingScript.getAttribute("data-state") === "ready") {
                 this.setState({ loaded: true }, this.notifyLoad);
@@ -47,6 +55,7 @@ class GoogleApiLoader extends I18nComponent {
         window.__alexandriaGoogleMapsInit = this.handleScriptLoad;
 
         const script = document.createElement("script");
+        this.script = script;
         script.id = this.scriptId;
         script.type = "text/javascript";
         script.async = true;
@@ -72,8 +81,10 @@ class GoogleApiLoader extends I18nComponent {
     };
 
     handleScriptLoad = () => {
+        if (this.unmounted) return;
         if (!this.isGoogleMapsReady()) {
-            window.setTimeout(this.handleScriptLoad, 50);
+            window.clearTimeout(this.loadTimer);
+            this.loadTimer = window.setTimeout(this.handleScriptLoad, 50);
             return;
         }
         const script = document.getElementById(this.scriptId);

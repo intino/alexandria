@@ -145,6 +145,7 @@ class ImageEditable extends AbstractImageEditable {
 	}
 
 	handlePreview(e) {
+		if (this.closePreview != null) this.closePreview();
 		const overlay = document.createElement("div");
 		overlay.style.position = "fixed";
 		overlay.style.top = "0";
@@ -167,19 +168,24 @@ class ImageEditable extends AbstractImageEditable {
 
 		overlay.appendChild(fullImg);
 
-		overlay.addEventListener("click", function () {
-			document.body.removeChild(overlay);
-		});
-
-		document.addEventListener("keydown", function escClose(e) {
-			if (e.key === "Escape") {
-				document.body.removeChild(overlay);
-				document.removeEventListener("keydown", escClose);
-			}
-		});
+		const escClose = event => { if (event.key === "Escape") close(); };
+		const close = () => {
+			document.removeEventListener("keydown", escClose);
+			overlay.removeEventListener("click", close);
+			if (overlay.parentNode != null) overlay.parentNode.removeChild(overlay);
+			if (this.closePreview === close) this.closePreview = null;
+		};
+		this.closePreview = close;
+		overlay.addEventListener("click", close);
+		document.addEventListener("keydown", escClose);
 
 		document.body.appendChild(overlay);
 	};
+
+	componentWillUnmount() {
+		if (this.closePreview != null) this.closePreview();
+		super.componentWillUnmount();
+	}
 
 	handleDownload(e) {
 	    this.requester.download();

@@ -74,8 +74,12 @@ public class AlexandriaHttpServer<R extends AlexandriaHttpRouter<?>> {
 	}
 
 	public void stop() {
-		if (service != null) service.stop();
-		service = null;
+		try {
+			if (service != null) service.stop();
+		} finally {
+			if (pushService != null) pushService.stopSessionCleanup();
+			service = null;
+		}
 	}
 
 	public String webDirectory() {

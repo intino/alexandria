@@ -91,7 +91,7 @@ export default class BaseDialog extends AbstractBaseDialog {
 		},
 		fullscreen : {
 		    overflow: "hidden",
-			marginTop: "74px"
+			minHeight: 0,
 		},
 		content: {
 			padding: "18px 20px 10px !important",
@@ -139,7 +139,7 @@ export default class BaseDialog extends AbstractBaseDialog {
 		const palette = containerPalette(theme);
 		const style = this.props.color != null ? { backgroundColor: this.props.color } : { background: palette.surfaceMuted, color: palette.title };
 		if (this.props.fullscreen) return (
-			<AppBar style={style} className={classes.header}>
+			<AppBar position="static" style={{...style, flexShrink: 0}} className={classes.header}>
 				<div className="layout horizontal flex center">
 					<Typography component="div" variant="h5" className={classes.title}>{this.translate(this.state.title)}</Typography>
 					<div className="layout horizontal end-justified flex"><IconButton onClick={this.handleClose.bind(this)} className={classes.icon}><Close fontSize="large"/></IconButton></div>

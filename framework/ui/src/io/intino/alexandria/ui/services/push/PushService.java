@@ -73,18 +73,23 @@ public class PushService extends io.intino.alexandria.http.pushservice.PushServi
 		try {
 			linkToThread(client);
 			requesterMap.get(requester).execute(client, message);
-			unlinkFromThread();
 		}
 		catch (Throwable e) {
 			if (e instanceof EofException) Logger.debug(e.getMessage());
 			else Logger.error(e);
 		}
+		finally {
+			unlinkFromThread();
+		}
 	}
 
 	@Override
 	public void onClose(UIClient client) {
-		super.onClose(client);
-		linkedListeners.remove(client.id());
+		try {
+			super.onClose(client);
+		} finally {
+			linkedListeners.remove(client.id());
+		}
 	}
 
 	public void onLinkedToThread(Client client, Consumer<Long> listener) {

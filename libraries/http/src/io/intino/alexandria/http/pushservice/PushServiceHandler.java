@@ -13,16 +13,18 @@ public class PushServiceHandler {
 	private final PushService pushService;
 	private final Map<String, List<AlexandriaHttpClient>> clientsMap = new HashMap<>();
 	private final Map<String, Timer> closeTimersMap = new HashMap<>();
-	private static final int CloseTimeout = 1000 * 60 * 60 * 24;
+	private static final int CloseTimeout = 30_000;
 	private static final int CloseGoingAway = 1001;
 	private static final int CloseReadEOF = 1006;
 
 	public PushServiceHandler(WsConfig socket, io.intino.alexandria.http.pushservice.PushService<?, ?> pushService) {
-		this.pushService = (PushService<?, ?>) pushService;
+		this(pushService);
 		init(socket);
 	}
 
-	public void onConnect(Session session) {
+	PushServiceHandler(PushService<?, ?> pushService) { this.pushService = pushService; }
+
+	public synchronized void onConnect(Session session) {
 		Client client = client(session);
 		if (client != null) {
 			cancelClose(session);
@@ -32,21 +34,14 @@ public class PushServiceHandler {
 	}
 
 	public void onError(Session session, Throwable error) {
-		String sessionId = AlexandriaHttpClient.sessionId(session);
-		try {
-			if (closeTimersMap.containsKey(sessionId)) {
-				closeTimersMap.get(sessionId).cancel();
-				closeTimersMap.remove(sessionId);
-			}
-		} catch (Throwable ex) {
-			Logger.error(ex);
-		}
 		if (error instanceof EofException) return;
 		if (error.getMessage() != null) Logger.debug(error.getMessage());
 		else Logger.debug(error.toString());
 	}
 
-	public void onClose(Session session, int statusCode, String reason) {
+	public synchronized void onClose(Session session, int statusCode, String reason) {
+		AlexandriaHttpClient client = client(session);
+		if (client == null || client.session() != session) return;
 		String sessionId = AlexandriaHttpClient.sessionId(session);
 		cancelClose(session);
 		if (statusCode == CloseGoingAway) {
@@ -66,7 +61,7 @@ public class PushServiceHandler {
 		pushService.onMessage(client, message);
 	}
 
-	protected AlexandriaHttpClient client(Session session) {
+	protected synchronized AlexandriaHttpClient client(Session session) {
 		String sessionId = id(session);
 		if (!clientsMap.containsKey(sessionId)) return null;
 		String clientId = clientId(session);
@@ -86,31 +81,38 @@ public class PushServiceHandler {
 	}
 
 	private void cancelClose(Session session) {
-		String sessionId = id(session);
-		if (!closeTimersMap.containsKey(sessionId)) return;
-		closeTimersMap.get(sessionId).cancel();
-		closeTimersMap.remove(sessionId);
+		Timer timer = closeTimersMap.remove(closeKey(session));
+		if (timer != null) timer.cancel();
 	}
+
+	private String closeKey(Session session) { return id(session) + "\u0000" + clientId(session); }
 
 	private void doCloseDelayed(Session session, String sessionId) {
 		AlexandriaHttpClient client = client(session);
-		if (client != null) pushService.onCloseScheduled(client);
-		Timer timer = new Timer("Push service delayed close");
+		Timer timer = new Timer("Push service delayed close", true);
+		closeTimersMap.put(closeKey(session), timer);
 		timer.schedule(new TimerTask() {
 			@Override
 			public void run() {
-				doClose(sessionId, client);
+				finishClose(session);
 			}
 		}, CloseTimeout);
-		closeTimersMap.put(sessionId, timer);
+		if (client != null) pushService.onCloseScheduled(client);
+	}
+
+	synchronized void finishClose(Session session) {
+		AlexandriaHttpClient client = client(session);
+		if (client == null || client.session() != session) return;
+		doClose(id(session), client);
 	}
 
 	private void doClose(String sessionId, AlexandriaHttpClient client) {
-		if (client != null) pushService.onClose(client);
-		removeClientFromClientsMap(sessionId, client);
-		if (!closeTimersMap.containsKey(sessionId)) return;
-		closeTimersMap.get(sessionId).cancel();
-		closeTimersMap.remove(sessionId);
+		try {
+			if (client != null) pushService.onClose(client);
+		} finally {
+			removeClientFromClientsMap(sessionId, client);
+			if (client != null) cancelClose(client.session());
+		}
 	}
 
 	private void removeClientFromClientsMap(String sessionId, AlexandriaHttpClient client) {

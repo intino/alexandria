@@ -29,7 +29,7 @@ function popover() {
         },
         BlockPopoverNotifier: class {},
         BlockPopoverRequester: class {},
-        window: { setTimeout() {} },
+        window: { setTimeout() {}, clearTimeout() {} },
         document: { getElementById() { return null; } },
     };
     vm.runInNewContext(compiled, scope);

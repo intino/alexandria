@@ -22,7 +22,7 @@ class SignDocument extends AbstractSignDocument {
 
     sign = (content) => {
         this.requester.signing();
-        if (this.state.signMode === "Sign") this.behavior.signDocument(content, this._successCallback.bind(this), this._failureCallback.bind(this));
+        if (this.state.signMode === "Sign") this.behavior.signDocument(content, this._successCallback.bind(this), this._failureCallback.bind(this), this.state.signFormat);
         else if (this.state.signMode === "CounterSign") this.behavior.counterSign(content,  this.state.signFormat, this._successCallback.bind(this), this._failureCallback.bind(this));
     };
 
@@ -30,7 +30,7 @@ class SignDocument extends AbstractSignDocument {
         this.requester.signing();
         this._reset();
         this.documentsToSign = documents;
-        this.behavior.signDocument(this.documentsToSign[this.signIndex].url, this._batchDocumentSignedCallback.bind(this), this._batchFailureCallback.bind(this));
+        this.behavior.signDocument(this.documentsToSign[this.signIndex].url, this._batchDocumentSignedCallback.bind(this), this._batchFailureCallback.bind(this), this.state.signFormat);
     };
 
     _batchDocumentSignedCallback = (signature, certificate) => {
@@ -40,7 +40,7 @@ class SignDocument extends AbstractSignDocument {
             this._batchSuccess();
             return;
         }
-        this.behavior.signDocument(this.documentsToSign[this.signIndex].url, this._batchDocumentSignedCallback.bind(this), this._batchFailureCallback.bind(this));
+        this.behavior.signDocument(this.documentsToSign[this.signIndex].url, this._batchDocumentSignedCallback.bind(this), this._batchFailureCallback.bind(this), this.state.signFormat);
     }
 
     _batchSuccess = () => {

@@ -29,13 +29,21 @@ class BlockPopover extends AbstractBlockPopover {
 
     componentDidMount() {
         super.componentDidMount();
-        window.addEventListener('resize', this.relocate.bind(this));
+        this.resizeListener = this.relocate.bind(this);
+        window.addEventListener('resize', this.resizeListener);
+    };
+
+    componentWillUnmount() {
+        window.removeEventListener('resize', this.resizeListener);
+        window.clearTimeout(this.relocateTimer);
+        super.componentWillUnmount();
     };
 
 	render() {
 		const opened = this.state.triggerId != null;
 		const trigger = this.state.triggerId != null ? document.getElementById(this.state.triggerId) : null;
-		window.setTimeout(() => this.relocate(), 100);
+		window.clearTimeout(this.relocateTimer);
+		this.relocateTimer = window.setTimeout(() => this.relocate(), 100);
 		return (
 			<Popover open={opened}
                     slotProps={{ paper: { style: {

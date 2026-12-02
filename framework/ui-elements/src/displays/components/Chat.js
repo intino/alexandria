@@ -141,8 +141,33 @@ class Chat extends AbstractChat {
 
     componentDidMount() {
         super.componentDidMount();
-        window.addEventListener('resize', this.resize.bind(this));
+        this.resizeListener = this.resize.bind(this);
+        window.addEventListener('resize', this.resizeListener);
         this.resize();
+    };
+
+    componentWillUnmount() {
+        window.removeEventListener('resize', this.resizeListener);
+        window.clearTimeout(this.resizeTimer);
+        window.clearTimeout(this.previousTimeout);
+        if (this.chatTimers != null) this.chatTimers.forEach(timer => window.clearTimeout(timer));
+        this.chatTimers = null;
+        if (window.executeChatOperation === this.executeChatOperation) delete window.executeChatOperation;
+        super.componentWillUnmount();
+    };
+
+    scheduleResize = (delay) => {
+        window.clearTimeout(this.resizeTimer);
+        this.resizeTimer = window.setTimeout(() => this.resize(), delay);
+    };
+
+    scheduleChatTask = (callback, delay) => {
+        if (this.chatTimers == null) this.chatTimers = new Set();
+        const timer = window.setTimeout(() => {
+            this.chatTimers.delete(timer);
+            callback();
+        }, delay);
+        this.chatTimers.add(timer);
     };
 
 	render() {
@@ -158,7 +183,7 @@ class Chat extends AbstractChat {
 	};
 
 	renderDefaultLayer = () => {
-	    window.setTimeout(() => this.resize(), 50);
+	    this.scheduleResize(50);
         return this.renderContent();
 	};
 
@@ -173,7 +198,7 @@ class Chat extends AbstractChat {
 
 	renderContent = () => {
 	    const { classes } = this.props;
-	    window.setTimeout(e => this.setupContainer(), 100);
+	    this.scheduleChatTask(() => this.setupContainer(), 100);
 	    const containerClassName = this.isHeaderVisible() ? classes.messagesContainer : classnames(classes.messagesContainer, classes.messagesContainerNoHeader);
 	    return (
 	        <div className={classnames("layout vertical flex intino-chat", classes.container)}>
@@ -382,7 +407,7 @@ class Chat extends AbstractChat {
 
 	renderChatLayer = () => {
 	    const { classes } = this.props;
-	    if (this.state.chatLayerOpened) window.setTimeout(() => this.resize(), 100);
+	    if (this.state.chatLayerOpened) this.scheduleResize(100);
 	    return (
 	        <Popover open={this.state.chatLayerOpened}
 					 anchorEl={this.assistantTrigger.current}
@@ -550,7 +575,7 @@ class Chat extends AbstractChat {
 		const { classes } = this.props;
 		const downloadTitle = this.translate("Download");
 		const imageId = this.props.id + "_" + Math.random();
-		window.setTimeout(() => this._adjustImageSize(imageId), 10);
+		this.scheduleChatTask(() => this._adjustImageSize(imageId), 10);
 		return (
 		    <div style={{width:'100%',height:'100%'}} ref={this.attachmentContainer}>
                 <div style={{height:"100%", width:"100%"}} className="layout vertical flex">
@@ -640,7 +665,7 @@ class Chat extends AbstractChat {
     };
 
 	refreshEvents = () => {
-	    window.executeChatOperation = this.executeChatOperation.bind(this);
+	    window.executeChatOperation = this.executeChatOperation;
 	};
 
 	executeChatOperation = (operation) => {

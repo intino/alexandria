@@ -34,7 +34,8 @@ const PushService = (function () {
             console.log("WebSocket connection opened.");
             service.retries[socket.name] = 0;
             socket.ready = true;
-            window.setInterval(() => ping(socket, service), 30000);
+            if (socket.pingTimer != null) window.clearInterval(socket.pingTimer);
+            socket.pingTimer = window.setInterval(() => ping(socket, service), 30000);
             sendPendingMessages(service);
             service.successCallbacks.forEach(c => c());
         };
@@ -58,6 +59,8 @@ const PushService = (function () {
         };
 
         socket.onclose = function(e) {
+            if (socket.pingTimer != null) window.clearInterval(socket.pingTimer);
+            socket.pingTimer = null;
             socket.ready = false;
             if (service.retries[socket.name] >= 3) {
                 this.notifyClose(socket);
