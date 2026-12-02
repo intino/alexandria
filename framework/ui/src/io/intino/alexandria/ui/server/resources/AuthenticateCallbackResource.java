@@ -90,6 +90,8 @@ public class AuthenticateCallbackResource extends Resource {
         return new AuthService.FederationNotificationListener() {
             @Override
             public void userLoggedOut(UserInfo userInfo) {
+                if (userInfo == null || action.session.user() == null
+                        || !java.util.Objects.equals(action.session.user().username(), userInfo.username())) return;
                 logoutFederatedSession(action, token);
             }
 
@@ -104,11 +106,10 @@ public class AuthenticateCallbackResource extends Resource {
         synchronized (session) {
             Token current = session.token();
             if (current == null || !java.util.Objects.equals(current.id(), token.id())) return;
-            try {
-                logout(session);
-            } finally {
-                action.whenLoggedOut(session.user());
-            }
+            // A federation notification must not invalidate the remote token again.
+            removeAuthentication(session.id());
+            session.token(null);
+            session.user(null);
             redirectLoggedOutSession(session);
         }
     }
