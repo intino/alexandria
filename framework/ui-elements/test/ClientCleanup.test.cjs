@@ -125,6 +125,33 @@ test('closing chats clears listeners, globals and timers without removing anothe
     }
 });
 
+test('HTML operation callbacks preserve type, id and filename, and existing array arguments', () => {
+    const env = browser(), calls = [];
+    const Viewer = load('displays/components/HtmlViewer.js', 'HtmlViewer', {
+        AbstractHtmlViewer: Base, HtmlViewerNotifier: class {},
+        HtmlViewerRequester: class {execute(operation) {calls.push(operation);}}, ...env
+    });
+    const view = new Viewer({});
+    view.state.operations = ['openExternalOperationDetails', 'executeExternalOperation', 'openExternalOperationFile'];
+    view.refreshEvents();
+    env.window.openExternalOperationDetails('Expediente', '42');
+    env.window.executeExternalOperation('Expediente', '43');
+    env.window.openExternalOperationFile('Expediente', '44', "Informe d'entrada.pdf");
+    view.execute('array', ['Expediente', '45']);
+    view.execute('scalar', '46');
+    view.execute('empty');
+    view.execute('null', null);
+    assert.deepEqual(JSON.parse(JSON.stringify(calls)), [
+        {name: 'openExternalOperationDetails', params: ['Expediente', '42']},
+        {name: 'executeExternalOperation', params: ['Expediente', '43']},
+        {name: 'openExternalOperationFile', params: ['Expediente', '44', "Informe d'entrada.pdf"]},
+        {name: 'array', params: ['Expediente', '45']},
+        {name: 'scalar', params: ['46']},
+        {name: 'empty', params: []},
+        {name: 'null', params: []},
+    ]);
+});
+
 test('reconnections release old ping timers, including terminal close', () => {
     const env = browser(), sockets = [];
     class Socket {

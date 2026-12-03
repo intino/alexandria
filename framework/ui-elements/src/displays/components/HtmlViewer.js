@@ -57,8 +57,9 @@ class HtmlViewer extends AbstractHtmlViewer {
 	    for (var i=0; i<operations.length; i++) window[operations[i]] = this.execute.bind(this, operations[i]);
     };
 
-    execute = (operation, parameters) => {
-        const params = parameters != null ? (Array.isArray(parameters) ? parameters : [ parameters ]) : [];
+    execute = (operation, parameters, ...remaining) => {
+        const params = remaining.length > 0 ? [parameters, ...remaining] :
+            parameters != null ? (Array.isArray(parameters) ? parameters : [ parameters ]) : [];
         this.requester.execute({ name: operation, params: params });
     };
 

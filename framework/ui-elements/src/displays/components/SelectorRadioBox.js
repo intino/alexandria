@@ -17,6 +17,10 @@ const styles = theme => ({
 		minHeight: "20px",
 		margin: 0,
 	},
+	options: {
+		columnGap: "24px",
+		rowGap: "8px",
+	},
 	label: {
 		transform: "translate(0px, -2px) scale(0.8) !important"
 	}
@@ -45,7 +49,7 @@ class SelectorRadioBox extends AbstractSelectorRadioBox {
 		return (
 			<FormControl className={classes.field} component="fieldset" variant="outlined" style={{...this.style(), ...this.highlightBackgroundStyle(), ...this.highlightStyle()}}>
 				{label != null && label !== "" ? <FormLabel component="legend" className={classes.label}><Typography variant={this.variant("subtitle1")} style={{color:this.props.color}}>{this.translate(label)}</Typography></FormLabel> : undefined }
-				<RadioGroup className={layout} value={selected} onChange={this.handleSelect.bind(this)}>
+				<RadioGroup className={`${layout} ${classes.options}`} value={selected} onChange={this.handleSelect.bind(this)}>
 					{React.Children.map(children, (child, i) => { return this.renderItem(child); })}
 				</RadioGroup>
 			</FormControl>
