@@ -1,6 +1,6 @@
 dsl Legio
 
-Artifact("io.intino.alexandria", "7.6.0") ui-framework
+Artifact("io.intino.alexandria", "7.6.1") ui-framework
 	Dsl("Konos", "14.3.9") > Builder > generationPackage = "alexandria"
 	Code("io.intino")
 
