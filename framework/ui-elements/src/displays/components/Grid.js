@@ -147,7 +147,11 @@ const styles = theme => ({
     },
     comfortableTable: {
         "& .MuiTableBody-root .MuiTableRow-root": {
-            height: "calc(2.7em + 5px)",
+            height: "35px",
+        },
+        "& .MuiTableBody-root .MuiTableCell-root": {
+            paddingTop: "6px",
+            paddingBottom: "6px",
         },
     },
     gridRow: {
@@ -1343,22 +1347,11 @@ class Grid extends AbstractGrid {
         };
         const cellValues = this.cellValues(data.row, column.name);
         if (cellValues != null) return this.renderValues(column, data, cellValues, style, pill);
-        const multiline = this.props.density === "Comfortable" && pill == null && (type === "Text" || type === "Link");
-        if (multiline) {
-            Object.assign(truncationStyle, {
-                display: "-webkit-box",
-                WebkitBoxOrient: "vertical",
-                WebkitLineClamp: 2,
-                whiteSpace: "normal",
-                overflowWrap: "anywhere",
-                lineHeight: 1.35,
-            });
-        }
         const numericColumnInfo = this._getNumericColumnInfo(column.name);
         const formattedValue = this._formatNumericValue(value, column, numericColumnInfo);
         if (type === "Icon") return (<Icon icon={value} color={color}/>);
         else if (type === "MaterialIcon") return (<MaterialIcon icon={value} color={color}/>);
-        else if (type === "Link" && data.row.selectable) return (<OverflowTooltip title={value}><Link className={classNames(classes.link, pill)} style={{display: "block", textAlign: multiline ? "left" : undefined, ...style, ...truncationStyle}} component="button" onClick={this.handleCellClick.bind(this, column, data)}>{value}</Link></OverflowTooltip>);
+        else if (type === "Link" && data.row.selectable) return (<OverflowTooltip title={value}><Link className={classNames(classes.link, pill)} style={{display: "block", ...style, ...truncationStyle}} component="button" onClick={this.handleCellClick.bind(this, column, data)}>{value}</Link></OverflowTooltip>);
         else if (this._isRightAlignedColumn(column, numericColumnInfo)) return (<OverflowTooltip title={formattedValue}><div className={pill} style={{textAlign:'right',marginLeft:'auto',...style,...truncationStyle}}>{formattedValue}</div></OverflowTooltip>);
         return (<OverflowTooltip title={value}><div className={pill} style={{...style,...truncationStyle}}>{value}</div></OverflowTooltip>);
     };
