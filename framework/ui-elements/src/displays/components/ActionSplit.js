@@ -7,6 +7,7 @@ import ActionSplitNotifier from "../../../gen/displays/notifiers/ActionSplitNoti
 import ActionSplitRequester from "../../../gen/displays/requesters/ActionSplitRequester";
 import DisplayFactory from 'alexandria-ui-elements/src/displays/DisplayFactory';
 import {withSnackbar} from "alexandria-ui-elements/src/util/notistackCompat";
+import 'alexandria-ui-elements/res/styles/components/fields.css';
 
 const styles = theme => ({});
 
@@ -49,8 +50,8 @@ class ActionSplit extends AbstractActionSplit {
 	    return (
             <ButtonGroup variant={this._highlightVariant()} style={this.style()} size={this._size()}
                          color="primary" ref={this.anchorRef} aria-label={label}>
-              <Button onClick={this.handleClick.bind(this)} style={{width:'100%'}}><div style={{overflow:'hidden',textOverflow:'ellipsis',whiteSpace:'nowrap'}}>{label}</div></Button>
-              <Button color="primary" size="small" aria-controls={this.state.open ? 'split-button-menu' : undefined}
+              <Button onClick={this.handleClick.bind(this)} style={{flex:1,minWidth:0}}><div style={{overflow:'hidden',textOverflow:'ellipsis',whiteSpace:'nowrap'}}>{label}</div></Button>
+              <Button className="action-split-menu-button" color="primary" size="small" aria-controls={this.state.open ? 'split-button-menu' : undefined}
                       aria-expanded={this.state.open ? 'true' : undefined} aria-label="select merge strategy" aria-haspopup="menu"
                       onClick={this.handleToggle.bind(this)}>
                 <ArrowDropDownIcon />

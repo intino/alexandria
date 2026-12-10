@@ -46,13 +46,13 @@ public class PageCollectionBehavior<DS extends PageDatasource<Item>, Item> exten
 	}
 
 	public synchronized void nextPage() {
-		page++;
-		if (page >= itemLoader.pageCount()) {
-			page = itemLoader.pageCount()-1;
+		int nextPage = page + 1;
+		if (nextPage >= itemLoader.pageCount()) {
 			return;
 		}
-		List<Item> items = itemLoader.page(this.page);
-		collection().insert(items, itemLoader.start(this.page));
+		List<Item> items = itemLoader.page(nextPage);
+		collection().insert(items, itemLoader.start(nextPage));
+		page = nextPage;
 	}
 
 	public synchronized void moreItems(CollectionMoreItems info) {

@@ -30,8 +30,6 @@ const styles = theme => ({
 		width: 16,
 		backgroundColor: '#fff',
 		border: '2px solid currentColor',
-		marginTop: -6,
-		marginLeft: -8,
 		'&:focus,&:hover,&$active': {
 			boxShadow: 'inherit',
 		},

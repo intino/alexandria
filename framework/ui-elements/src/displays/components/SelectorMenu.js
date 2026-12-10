@@ -14,12 +14,13 @@ import SelectorMenuRequester from "../../../gen/displays/requesters/SelectorMenu
 import Block from './Block';
 import Divider from './Divider';
 import DisplayFactory from "alexandria-ui-elements/src/displays/DisplayFactory";
+import {fieldControlStyles} from "./FieldStyles";
 
 const styles = theme => ({
 	item: {
-		padding: "6px 16px",
+		...fieldControlStyles,
 		border: "1px solid transparent",
-		borderRadius: "16px",
+		borderRadius: "8px",
 		boxSizing: "border-box",
 		'&:focus': {
 			backgroundColor: "transparent",
@@ -34,7 +35,7 @@ const styles = theme => ({
 	selected : {
 		backgroundColor: `color-mix(in srgb, ${theme.palette.primary.main} 10%, ${theme.palette.mode === "dark" ? "#1e293b" : "white"}) !important`,
 		border: `1px solid ${theme.palette.primary.main}`,
-		borderRadius: "16px",
+		borderRadius: "8px",
 		boxSizing: "border-box",
 		color: theme.palette.mode === "dark" ? theme.palette.primary.light : theme.palette.primary.dark,
 		'&:hover': {

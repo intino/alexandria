@@ -28,10 +28,10 @@ function selectorCollectionBoxViewStyles(theme) {
         control: (provided, state) => ({
             ...provided,
             background: controlBackground,
-            borderRadius: "16px",
+            borderRadius: "8px",
             boxShadow: "none",
-            minHeight: state.isMulti ? "52px" : "0",
-            height: state.isMulti ? "auto" : "52px",
+            minHeight: "32px",
+            height: state.isMulti ? "auto" : "32px",
             borderColor: palette.borderColor,
             cursor: state.isDisabled ? "default" : provided.cursor,
             ":hover": {
@@ -45,12 +45,16 @@ function selectorCollectionBoxViewStyles(theme) {
         }),
         valueContainer: (provided, state) => ({
             ...provided,
-            padding: state.isMulti ? "7px 13px" : "0 13px",
-            minHeight: state.isMulti ? "50px" : undefined,
-            height: state.isMulti ? "auto" : "50px",
+            boxSizing: "border-box",
+            lineHeight: "20px",
+            rowGap: "2px",
+            padding: "5px 8px",
+            minHeight: state.isMulti ? "30px" : undefined,
+            height: state.isMulti ? "auto" : "30px",
         }),
         input: (provided) => ({
             ...provided,
+            lineHeight: "20px",
             margin: 0,
             paddingTop: 0,
             paddingBottom: 0,
@@ -58,13 +62,20 @@ function selectorCollectionBoxViewStyles(theme) {
         menu: provided => ({ ...provided, zIndex: 9999 }),
         multiValue: (provided, state) => ({
             ...provided,
+            boxSizing: "border-box",
+            height: "20px",
+            minHeight: "20px",
+            alignItems: "center",
             borderRadius: "8px",
-            margin: "3px 6px 3px 0",
+            margin: "0 4px 0 0",
             background: state.isDisabled ? "none" : palette.dark ? "rgba(144, 202, 249, 0.16)" : "rgba(25, 118, 210, 0.10)",
             boxShadow: "none",
         }),
         multiValueRemove: (provided, state) => ({
             ...provided,
+            boxSizing: "border-box",
+            height: "20px",
+            padding: "0 4px",
             cursor: 'pointer',
             color: theme.palette.primary.main,
             display: state.isDisabled ? 'none' : 'inherit',
@@ -77,7 +88,7 @@ function selectorCollectionBoxViewStyles(theme) {
             ...provided,
             display: state.isDisabled ? 'none' : 'inherit',
             alignSelf: state.isMulti ? "stretch" : undefined,
-            height: state.isMulti ? "auto" : "50px",
+            height: state.isMulti ? "auto" : "30px",
         }),
         placeholder: (provided, state) => ({
             ...provided,
@@ -128,15 +139,17 @@ const styles = theme => ({
         pointerEvents:'all',
         cursor:'pointer',
         color: theme.palette.mode === "dark" ? 'rgba(226,232,240,0.92)' : 'black',
-        padding:'4px 6px 4px 6px',
-        //fontSize:'14pt',
+        padding:'0 6px',
+        height: '20px',
+        lineHeight: '20px',
+        fontSize: '0.875rem',
         textOverflow:'ellipsis',
         whiteSpace:'nowrap',
         boxSizing:'border-box',
         overflow:'hidden',
     },
     multiValueLabelReadonly : {
-        padding:'4px 12px 4px 0px',
+        padding:'0 6px',
         cursor: 'default'
     },
     other : {
@@ -261,7 +274,7 @@ class SelectorCollectionBox extends AbstractSelectorCollectionBox {
                                 })}
                         />
 
-                        <fieldset className="PrivateNotchedOutline-root-46 MuiOutlinedInput-notchedOutline">
+                        <fieldset className="PrivateNotchedOutline-root-46 MuiOutlinedInput-notchedOutline" style={this.highlightOutlineStyle()}>
                             {(label != null && label !== "") &&
                                 <legend className="PrivateNotchedOutline-legendLabelled-48 PrivateNotchedOutline-legendNotched-49"><span>{this.translate(label)}</span></legend>
                             }
@@ -279,12 +292,17 @@ class SelectorCollectionBox extends AbstractSelectorCollectionBox {
         return <div style={{
             position: "absolute",
             inset: 0,
-            zIndex: 2,
+            zIndex: 0,
             pointerEvents: "none",
-            borderRadius: "16px",
+            borderRadius: "8px",
             ...this.highlightBackgroundStyle(),
-            ...this.highlightStyle()
         }}/>;
+    };
+
+    highlightOutlineStyle = () => {
+        const highlighted = this.state.highlighted;
+        if (highlighted == null || highlighted.accent == null) return {};
+        return {borderColor: `color-mix(in srgb, ${highlighted.accent} 72%, var(--alex-field-border))`};
     };
 
     renderOption = (options) => {

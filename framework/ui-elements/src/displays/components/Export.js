@@ -36,7 +36,7 @@ const styles = theme => ({
 		background: fieldPalette(theme).background,
 		color: fieldPalette(theme).textColor,
 		border: `1px solid ${fieldPalette(theme).borderColor}`,
-		borderRadius: "16px",
+		borderRadius: "8px",
 		boxShadow: fieldPalette(theme).dark ? "0 16px 36px rgba(2,6,23,0.46)" : "0 12px 28px rgba(15,23,42,0.12)",
 	},
 	menuItem: {
@@ -121,7 +121,7 @@ class Export extends AbstractExport {
 						onChange={this.handleOptionChange.bind(this)}
 						slotProps={{
 							input: {
-								style: { borderRadius: "16px" }
+								style: { borderRadius: "8px" }
 							},
 							select: {
 								displayEmpty: true,
@@ -146,22 +146,22 @@ class Export extends AbstractExport {
 			sx: {
 				width: "100%",
 				"& .MuiInputBase-root, & .MuiOutlinedInput-root, & .MuiPickersOutlinedInput-root, & .MuiPickersInputBase-root": {
-					minHeight: "52px",
-					height: "52px",
+					minHeight: "32px",
+					height: "32px",
 					alignItems: "center",
 				},
 				"& .MuiOutlinedInput-input, & .MuiInputBase-input, & .MuiPickersInputBase-sectionsContainer": {
-					minHeight: "28px",
-					paddingTop: "11px",
-					paddingBottom: "11px",
-					boxSizing: "content-box",
+					minHeight: "0",
+					paddingTop: "5px",
+					paddingBottom: "5px",
+					boxSizing: "border-box",
 					display: "flex",
 					alignItems: "center",
 				}
 			},
 			slotProps: {
 				input: {
-					style: { borderRadius: "16px" }
+					style: { borderRadius: "8px" }
 				}
 			}
 		};

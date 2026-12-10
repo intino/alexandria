@@ -39,7 +39,15 @@ const CollectionBehavior = (collection) => {
     collection._widths = {};
     const self = { collection, selection: [] };
 
-    window.addEventListener("resize", () => self.refreshDelayed());
+    const handleResize = () => self.refreshDelayed();
+    self.attach = () => window.addEventListener("resize", handleResize);
+    self.detach = () => {
+        window.removeEventListener("resize", handleResize);
+        window.clearTimeout(self.refreshTimeout);
+        window.clearTimeout(self.loadNextPageTimeout);
+        window.clearTimeout(collection.itemsRenderedTimeout);
+        window.clearTimeout(collection.selectTimeout);
+    };
 
     self.renderCollection = (height, width, mode, header) => {
         const items = self.items();
@@ -68,7 +76,8 @@ const CollectionBehavior = (collection) => {
         if (width <= 800) itemHeight += (itemHeight/4.5);
         self.notifyItemsRendered(items);
         self.loadingNextPage = false;
-        window.setTimeout(() => self.loadNextPageIfRequired(hasMore, scrollableTarget), 1000);
+        window.clearTimeout(self.loadNextPageTimeout);
+        self.loadNextPageTimeout = window.setTimeout(() => self.loadNextPageIfRequired(hasMore, scrollableTarget), 1000);
         if (self.collection.usesPageInfiniteScroll()) return (
             <InfiniteScroll dataLength={items.length} next={self.loadNextPage.bind(self)}
                             scrollThreshold="200px" hasMore={hasMore} loader={self.renderLoadingMore()}
@@ -469,6 +478,8 @@ const CollectionBehavior = (collection) => {
     };
 
     return {
+        attach: self.attach,
+        detach: self.detach,
         renderCollection: (height, width, mode, header) => {
             return self.renderCollection(height, width, mode, header);
         },

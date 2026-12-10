@@ -1,7 +1,4 @@
-import React from "react";
-import deployJava from './deployJava';
-import { AutoScript } from './autoscript';
-import protocolCheck from './protocolcheck';
+import {AutoScript} from './autoscript';
 
 const AutoFirmaBehavior = (element) => {
     var IS_INSTALLED_INTENTION = "afirma://service?";
@@ -116,7 +113,11 @@ const AutoFirmaBehavior = (element) => {
             });
         },
 
-        signDocument: function (dataB64, successCallback, failureCallback) {
+        signDocument: function (dataB64, successCallback, failureCallback, format = "CAdES") {
+            if (format.toLowerCase() !== "cades") {
+                this.sign(dataB64, format, successCallback, failureCallback);
+                return;
+            }
             const behavior = this;
             this.execute(function(element) {
                 var format = "CAdES";
@@ -241,6 +242,7 @@ const AutoFirmaBehavior = (element) => {
 
         _afirmaFormat : function(format) {
             format = format.toLowerCase();
+            if (format.indexOf("pades") != -1) return "PAdES";
             if (format.indexOf("xades") != -1) return "XAdES";
             if (format.indexOf("cades") != -1) return "CAdES";
             return null;
@@ -248,6 +250,7 @@ const AutoFirmaBehavior = (element) => {
 
         _afirmaParams : function(format) {
             var afirmaFormat = this._afirmaFormat(format);
+            if (afirmaFormat === "PAdES") return "format=PAdES\nmode=implicit";
             var detached = format.toLowerCase().indexOf("attached") == -1;
             return "format=" + afirmaFormat + (detached ? " Detached" : "") + "\nmode=implicit" +
                    "\nreferencesDigestMethod=http://www.w3.org/2001/04/xmlenc#sha256";

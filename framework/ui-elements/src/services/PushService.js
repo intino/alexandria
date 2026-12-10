@@ -1,3 +1,5 @@
+import ClientErrorService from './ClientErrorService';
+
 const PushService = (function () {
     const PendingIncomingMessageMaxAge = 2000;
     const PendingIncomingRetryMaxDelay = 250;
@@ -16,6 +18,7 @@ const PushService = (function () {
     service.errorCallbacks = [];
 
     service.openConnection = function (name, url, successCallback, errorCallback) {
+        if (ClientErrorService) ClientErrorService.configure(url);
         registerCallbacks(this, successCallback, errorCallback);
         if (isConnecting(this, name)) return;
         this.pendingConnections.push(name);
@@ -31,7 +34,8 @@ const PushService = (function () {
             console.log("WebSocket connection opened.");
             service.retries[socket.name] = 0;
             socket.ready = true;
-            window.setInterval(() => ping(socket, service), 30000);
+            if (socket.pingTimer != null) window.clearInterval(socket.pingTimer);
+            socket.pingTimer = window.setInterval(() => ping(socket, service), 30000);
             sendPendingMessages(service);
             service.successCallbacks.forEach(c => c());
         };
@@ -55,6 +59,8 @@ const PushService = (function () {
         };
 
         socket.onclose = function(e) {
+            if (socket.pingTimer != null) window.clearInterval(socket.pingTimer);
+            socket.pingTimer = null;
             socket.ready = false;
             if (service.retries[socket.name] >= 3) {
                 this.notifyClose(socket);
@@ -206,7 +212,7 @@ const PushService = (function () {
     }
 
     function isExpiredPendingIncomingMessage(message, now) {
-        return now - message.queuedAt >= PendingIncomingMessageMaxAge;
+        return message.attempts > 0 && now - message.queuedAt >= PendingIncomingMessageMaxAge;
     }
 
     function deferPendingIncomingMessage(message, now) {

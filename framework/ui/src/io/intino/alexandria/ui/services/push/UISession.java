@@ -12,10 +12,10 @@ import java.util.Map;
 
 public class UISession extends AlexandriaHttpSession<UIClient<?>> {
     private String language;
-    private User user;
+    private volatile User user;
     private Browser browser;
     private String device = null;
-    private Token token = null;
+    private volatile Token token = null;
     private final Map<String, String> preferences = new HashMap<>();
 
     public UISession(String id) {
@@ -79,9 +79,12 @@ public class UISession extends AlexandriaHttpSession<UIClient<?>> {
 
     @Override
     public void logout() {
-        super.logout();
-        token(null);
-        user(null);
+        try {
+            super.logout();
+        } finally {
+            token(null);
+            user(null);
+        }
     }
 
     public void token(Token token) {

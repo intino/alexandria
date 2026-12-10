@@ -79,6 +79,16 @@ export default class Collection extends AbstractCollection {
 		};
 	};
 
+    componentDidMount() {
+        super.componentDidMount();
+        this.behavior.attach();
+    };
+
+    componentWillUnmount() {
+        this.behavior.detach();
+        super.componentWillUnmount();
+    };
+
 	setup = (info) => {
 		this.setState({ itemCount : info.itemCount, pageSize: info.pageSize });
 	};

@@ -32,19 +32,12 @@ const setCssVariable = (name, value) => {
 	document.documentElement.style.setProperty(name, value);
 };
 
-const normalizeFieldRadius = (value) => {
-	if (value == null) return "16px";
-	const numeric = parseFloat(value);
-	if (Number.isNaN(numeric)) return value;
-	return numeric < 12 ? "16px" : value;
-};
-
 export const syncThemeCssVariables = (theme) => {
 	if (theme == null || theme.palette == null) return;
 	const dark = theme.palette.mode === "dark";
 	const fieldBackground = themeFormatValue(theme, "whiteBackground", "background", dark ? "rgba(20,27,36,0.96)" : "#f8fbff");
 	const collectionBackground = themeFormatValue(theme, "filled", "background", dark ? "rgba(15, 23, 34, 0.98)" : "rgba(248, 251, 255, 0.72)");
-	const borderRadius = normalizeFieldRadius(themeFormatValue(theme, "whiteBackground", "borderRadius", "16px"));
+	const borderRadius = "8px";
 	setCssVariable("--alex-field-bg", fieldBackground);
 	setCssVariable("--alex-collection-bg", collectionBackground);
 	setCssVariable("--alex-collection-header-bg", collectionBackground);

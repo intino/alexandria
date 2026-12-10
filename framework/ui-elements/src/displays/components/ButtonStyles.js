@@ -1,5 +1,7 @@
 export const dialogActionButtonStyles = theme => ({
-	borderRadius: "12px",
+	borderRadius: "8px",
+	height: "32px",
+	boxSizing: "border-box",
 	padding: "5px 12px",
 	minHeight: "32px",
 	textTransform: "uppercase",
@@ -29,7 +31,9 @@ export const dialogActionButtonStyles = theme => ({
 });
 
 export const dialogPrimaryButtonStyles = theme => ({
-	borderRadius: "12px",
+	borderRadius: "8px",
+	height: "32px",
+	boxSizing: "border-box",
 	padding: "5px 12px",
 	minHeight: "32px",
 	textTransform: "uppercase",

@@ -43,6 +43,7 @@ class Image extends AbstractImage {
 
 	componentWillUnmount() {
 		window.removeEventListener("resize", this.resize);
+		super.componentWillUnmount();
 	};
 
 	render() {

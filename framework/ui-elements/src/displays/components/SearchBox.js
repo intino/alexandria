@@ -27,7 +27,7 @@ const styles = theme => ({
 		},
 	},
 	searchIcon: {
-		width: theme.spacing(9),
+		width: "32px",
 		height: '100%',
 		position: 'absolute',
 		zIndex: 1,
@@ -38,7 +38,7 @@ const styles = theme => ({
 		color: theme.palette.mode === "dark" ? "rgba(255,255,255,0.72)" : "rgba(15,23,42,0.62)",
 	},
 	searchIconSmall: {
-		width: theme.spacing(7),
+		width: "32px",
 	},
 	clearIcon: {
 		top: '50%',
@@ -46,16 +46,18 @@ const styles = theme => ({
 		cursor: 'pointer',
 		position: 'absolute',
 		transform: 'translateY(-50%)',
-		marginRight: '16px',
+		marginRight: "8px",
 		color: theme.palette.mode === "dark" ? "rgba(255,255,255,0.72)" : "rgba(15,23,42,0.62)",
 	},
 	clearIconSmall: {
 		height: '26px',
 	},
 	inputRoot: {
+		height: "32px",
+		minHeight: "32px",
 		backgroundColor: theme.palette.mode === "dark" ? "rgba(44, 57, 72, 0.86)" : fieldPalette(theme).background,
 		color: fieldPalette(theme).textColor,
-		borderRadius: "16px",
+		borderRadius: "8px",
 		boxShadow: "none",
 		transition: "background-color 160ms ease, box-shadow 160ms ease, border-color 160ms ease",
 		"& .MuiOutlinedInput-notchedOutline": {
@@ -70,7 +72,7 @@ const styles = theme => ({
 		},
 		"&.Mui-focused": {
 			backgroundColor: theme.palette.mode === "dark" ? "rgba(18, 47, 77, 0.92)" : fieldPalette(theme).focusBackground,
-			boxShadow: `0 0 0 4px ${fieldPalette(theme).focusRing}`,
+			boxShadow: "none",
 		},
 		"&.Mui-focused .MuiOutlinedInput-notchedOutline": {
 			borderColor: fieldPalette(theme).focusColor,
@@ -81,7 +83,7 @@ const styles = theme => ({
 	inputRootSmall: {
 		backgroundColor: theme.palette.mode === "dark" ? "rgba(44, 57, 72, 0.86)" : fieldPalette(theme).background,
 		color: fieldPalette(theme).textColor,
-		borderRadius: "16px",
+		borderRadius: "8px",
 		boxShadow: "none",
 		transition: "background-color 160ms ease, box-shadow 160ms ease, border-color 160ms ease",
 		"& .MuiOutlinedInput-notchedOutline": {
@@ -96,24 +98,24 @@ const styles = theme => ({
 		},
 		"&.Mui-focused": {
 			backgroundColor: theme.palette.mode === "dark" ? "rgba(18, 47, 77, 0.92)" : fieldPalette(theme).focusBackground,
-			boxShadow: `0 0 0 4px ${fieldPalette(theme).focusRing}`,
+			boxShadow: "none",
 		},
 		"&.Mui-focused .MuiOutlinedInput-notchedOutline": {
 			borderColor: fieldPalette(theme).focusColor,
 			borderWidth: "1px",
 		},
 		width: '100%',
-		height: '38px',
-		minHeight: '38px',
+		height: '32px',
+		minHeight: '32px',
 	},
 	inputInputSmall: {
 		color: fieldPalette(theme).textColor,
-		paddingTop: "4px !important",
-		paddingBottom: "4px !important",
-		paddingLeft: theme.spacing(7),
+		paddingTop: "5px !important",
+		paddingBottom: "5px !important",
+		paddingLeft: "32px",
 		transition: theme.transitions.create('width'),
 		width: '100%',
-		paddingRight: '40px',
+		paddingRight: "32px",
 		"&::placeholder": {
 			color: fieldPalette(theme).placeholderColor,
 			opacity: 1,
@@ -127,12 +129,12 @@ const styles = theme => ({
 	},
 	inputInput: {
 		color: fieldPalette(theme).textColor,
-		paddingTop: "11px !important",
-		paddingBottom: "11px !important",
-		paddingLeft: theme.spacing(10),
+		paddingTop: "5px !important",
+		paddingBottom: "5px !important",
+		paddingLeft: "32px",
 		transition: theme.transitions.create('width'),
 		width: '100%',
-		paddingRight: '46px',
+		paddingRight: "32px",
 		"&::placeholder": {
 			color: fieldPalette(theme).placeholderColor,
 			opacity: 1,

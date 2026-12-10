@@ -14,8 +14,8 @@ import io.intino.alexandria.ui.displays.events.ReadonlyListener;
 import io.intino.alexandria.ui.displays.notifiers.BaseSliderNotifier;
 
 import java.text.NumberFormat;
-import java.util.List;
 import java.util.*;
+import java.util.List;
 
 import static java.util.stream.Collectors.toList;
 
@@ -25,6 +25,7 @@ public abstract class BaseSlider<DN extends BaseSliderNotifier, B extends Box> e
 	private Animation animation;
 	private ChangeListener changeListener = null;
 	private Timer playerStepTimer = null;
+	private boolean removed = false;
 	private boolean readonly;
 	private java.util.List<BaseSlider<DN, B>> observers = new ArrayList<>();
 	private ReadonlyListener readonlyListener = null;
@@ -116,18 +117,29 @@ public abstract class BaseSlider<DN extends BaseSliderNotifier, B extends Box> e
 		return new Mark().value(value).label(format(value));
 	}
 
-	public void play() {
-		if (this.animation == null) return;
+	public synchronized void play() {
+		if (this.animation == null || removed || playerStepTimer != null) return;
 		playerStep();
 		notifier.refreshToolbar(toolbarState());
 	}
 
-	public void pause() {
+	public synchronized void pause() {
 		if (this.animation == null) return;
 		if (this.playerStepTimer == null) return;
 		this.playerStepTimer.cancel();
 		this.playerStepTimer = null;
 		notifier.refreshToolbar(toolbarState());
+	}
+
+	@Override
+	public synchronized void remove() {
+		removed = true;
+		if (playerStepTimer != null) playerStepTimer.cancel();
+		playerStepTimer = null;
+		observers.clear();
+		changeListener = null;
+		readonlyListener = null;
+		super.remove();
 	}
 
 	@Override
@@ -257,21 +269,39 @@ public abstract class BaseSlider<DN extends BaseSliderNotifier, B extends Box> e
 		return new io.intino.alexandria.schemas.Ordinal().name(ordinal.name()).label(ordinal.label()).step(ordinal.step());
 	}
 
-	private void playerStep() {
+	private synchronized void playerStep() {
+		if (removed) return;
 		if (!canNext() && !canLoop()) {
+			if (playerStepTimer != null) playerStepTimer.cancel();
 			this.playerStepTimer = null;
 			return;
 		}
 
+		if (playerStepTimer == null) playerStepTimer = new Timer("playerStepTimer", true);
+		Timer timer = playerStepTimer;
+		try {
 		nextValue();
-		this.playerStepTimer = new Timer("playerStepTimer");
 		this.playerStepTimer.schedule(new TimerTask() {
 			@Override
 			public void run() {
-				playerStep();
-				notifier.refreshToolbar(toolbarState());
+				synchronized (BaseSlider.this) {
+					if (removed || playerStepTimer != timer) return;
+					try {
+						playerStep();
+						notifier.refreshToolbar(toolbarState());
+					} catch (Throwable error) {
+						timer.cancel();
+						if (playerStepTimer == timer) playerStepTimer = null;
+						System.getLogger(BaseSlider.class.getName()).log(System.Logger.Level.ERROR, "Slider playback failed", error);
+					}
+				}
 			}
 		}, this.animation.interval);
+		} catch (RuntimeException | Error error) {
+			timer.cancel();
+			playerStepTimer = null;
+			throw error;
+		}
 	}
 
 	protected boolean canLoop() {

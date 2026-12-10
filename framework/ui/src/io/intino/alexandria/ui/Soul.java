@@ -42,9 +42,25 @@ public abstract class Soul implements DisplayRepository {
     }
 
     public void destroy() {
-        new ArrayList<>(displays.values()).stream().filter(Objects::nonNull).forEach(Display::remove);
-        displays.clear();
-        displayLookup.clear();
+        Set<Display> views = Collections.newSetFromMap(new IdentityHashMap<>());
+        views.addAll(displays.values());
+        views.addAll(layers);
+        try {
+            for (Display view : views) {
+                try {
+                    view.remove();
+                } catch (Throwable error) {
+                    System.getLogger(Soul.class.getName()).log(System.Logger.Level.ERROR, "Could not remove view while destroying Soul", error);
+                }
+            }
+        } finally {
+            displays.clear();
+            displayLookup.clear();
+            layers.clear();
+            registerListeners.clear();
+            redirectListener = null;
+            user = null;
+        }
     }
 
     public void onRedirect(Consumer<String> listener) {

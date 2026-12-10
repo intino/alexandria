@@ -19,14 +19,19 @@ public class DelayerUtil {
 		execute(display, callback, 1000);
 	}
 
-	public static void execute(Display display, Consumer<Void> callback, int delay) {
-		if (timers.containsKey(display)) timers.get(display).cancel();
-		timers.put(display, new Timer("delayer util timer"));
-		timers.get(display).schedule(new TimerTask() {
+	public static synchronized void execute(Display display, Consumer<Void> callback, int delay) {
+		Timer timer = new Timer("delayer util timer", true);
+		Timer previous = timers.put(display, timer);
+		if (previous != null) previous.cancel();
+		timer.schedule(new TimerTask() {
 			@Override
 			public void run() {
-				callback.accept(null);
-				timers.remove(display);
+				try {
+					callback.accept(null);
+				} finally {
+					timers.remove(display, timer);
+					timer.cancel();
+				}
 			}
 		}, delay);
 	}

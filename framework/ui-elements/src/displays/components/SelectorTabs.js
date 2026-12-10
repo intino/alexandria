@@ -8,10 +8,11 @@ import Divider from './Divider';
 import DisplayFactory from 'alexandria-ui-elements/src/displays/DisplayFactory';
 import {withSnackbar} from "alexandria-ui-elements/src/util/notistackCompat";
 import {TabContent} from "./Tab";
+import {fieldControlStyles} from "./FieldStyles";
 
 const styles = theme => ({
 	root: {
-		minHeight: "36px",
+		minHeight: "32px",
 		padding: "0 8px",
 	},
 	indicator: {
@@ -47,17 +48,19 @@ const styles = theme => ({
 		backgroundColor: theme.palette.primary.main,
 	},
 	verticalTab: {
+		...fieldControlStyles,
 		alignItems: "center",
 		boxSizing: "border-box",
 		justifyContent: "center",
-		minHeight: "48px",
+		minHeight: "32px",
 		minWidth: 0,
-		padding: "0 12px",
+		padding: "5px 8px",
 	},
 	tabRoot: {
-		minHeight: "36px",
-		paddingTop: 0,
-		paddingBottom: 0,
+		...fieldControlStyles,
+		minHeight: "32px",
+		paddingTop: "5px",
+		paddingBottom: "5px",
 		...(theme.palette.mode === "dark" ? {
 			color: "rgba(226,232,240,0.72)",
 			"&.Mui-selected": {
@@ -106,7 +109,7 @@ class SelectorTabs extends AbstractSelectorTabs {
 		const vertical = this.props.layout != null && this.props.layout.toLowerCase() === "vertical";
 		const indicatorPosition = this.props.indicatorPosition != null ? this.props.indicatorPosition.toLowerCase() : (vertical ? "right" : "bottom");
 		const indicatorClass = vertical ? (indicatorPosition === "left" ? classes.verticalLeftIndicator : classes.verticalIndicator) : (indicatorPosition === "top" ? classes.horizontalTopIndicator : classes.indicator);
-		const tabsStyle = {...this.style(), ...this.highlightBackgroundStyle(), ...this.highlightStyle(), minHeight: "36px", padding: "0 8px"};
+		const tabsStyle = {...this.style(), ...this.highlightBackgroundStyle(), ...this.highlightStyle(), minHeight: "32px", padding: "0 8px"};
         return (
 			<Tabs value={selected} variant={variant} orientation={vertical ? "vertical" : "horizontal"} scrollButtons={scrollButtons}
 				  onChange={this.handleChange.bind(this)} color={this.props.color} style={tabsStyle}
@@ -138,18 +141,19 @@ class SelectorTabs extends AbstractSelectorTabs {
 		) : label;
 		const style = {
 			...(this.styleOf(tab) || {}),
-			minHeight: "36px",
-			paddingTop: 0,
-			paddingBottom: 0,
+			...fieldControlStyles,
+			minHeight: "32px",
+			paddingTop: "5px",
+			paddingBottom: "5px",
 			...(vertical ? {
 			alignItems: "center",
 			boxSizing: "border-box",
 			flex: "0 0 auto",
-			height: "auto",
+			height: "32px",
 			justifyContent: "center",
 			maxHeight: "none",
-			minHeight: "36px",
-			padding: "0 12px"
+			minHeight: "32px",
+			padding: "5px 8px"
 		} : {})
 		};
 		return (<MuiTab label={tabLabel} index={i} style={style} className={vertical ? `${this.props.classes.tabRoot} ${this.props.classes.verticalTab}` : this.props.classes.tabRoot}

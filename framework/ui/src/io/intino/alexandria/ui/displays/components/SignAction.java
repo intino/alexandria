@@ -58,6 +58,8 @@ public abstract class SignAction<DN extends SignActionNotifier, B extends Box> e
 	@Override
 	public void didMount() {
 		super.didMount();
+		notifier.format(format.name());
+		notifier.mode(mode.name());
 		notifier.setup(setup());
 		notifier.refreshReadonly(readonly);
 	}
@@ -76,6 +78,8 @@ public abstract class SignAction<DN extends SignActionNotifier, B extends Box> e
 	@Override
 	public void refresh() {
 		super.refresh();
+		notifier.format(format.name());
+		notifier.mode(mode.name());
 		notifier.setup(setup());
 	}
 

@@ -12,7 +12,13 @@ import moment from 'moment';
 import classNames from 'classnames';
 import 'alexandria-ui-elements/res/styles/components/fields.css';
 import Theme from "app-elements/gen/Theme";
-import {errorFieldStyles, fieldErrorStyles, fieldPalette, outlinedFieldStyles} from "./FieldStyles";
+import {
+    errorFieldStyles,
+    fieldErrorStyles,
+    fieldPalette,
+    outlinedFieldHighlightStyles,
+    outlinedFieldStyles
+} from "./FieldStyles";
 
 const styles = theme => ({
 	date : outlinedFieldStyles(theme),
@@ -66,7 +72,7 @@ const styles = theme => ({
         borderBottomRightRadius: "50%",
     },
     error : fieldErrorStyles(theme, {
-        padding: "0 18px",
+        padding: "0",
     })
 });
 
@@ -140,18 +146,6 @@ class DateEditable extends AbstractDateEditable {
 		const hasTimeInfo = this._hasTimeInfo();
         const showTimePicker = timePicker || hasTimeInfo;
         const hasError = this.lastError != null && this.lastError !== "";
-        const labelClasses = classNames(
-            "MuiFormLabel-root",
-            "MuiFormLabel-sizeSmall",
-            "MuiFormLabel-filled",
-            "MuiInputLabel-root",
-            "MuiInputLabel-formControl",
-            "MuiInputLabel-animated",
-            "MuiInputLabel-shrink",
-            "MuiInputLabel-sizeSmall",
-            "MuiInputLabel-outlined",
-            this.state.focused ? "Mui-focused" : undefined
-        );
         const inputClasses = classNames(
             "MuiInputBase-root",
             "MuiInputBase-sizeSmall",
@@ -165,6 +159,7 @@ class DateEditable extends AbstractDateEditable {
         );
         const textFieldSlotProps = {
             className: classNames(classes.date, hasError ? classes.errorField : undefined),
+            sx: this._highlightFieldStyles(),
             inputRef: this.inputRef,
             disabled: this.state.readonly,
             onFocus: this.handleFocus.bind(this),
@@ -173,12 +168,11 @@ class DateEditable extends AbstractDateEditable {
             slotProps: {
                 inputLabel: {
                     shrink: hasError ? true : (this.state.readonly ? true : this.props.shrink !== null ? this.props.shrink : undefined),
-                    className: labelClasses
                 },
                 input: {
                     className: inputClasses,
-                    style: this.state.readonly ? { borderRadius: "16px" } : {
-                        borderRadius: "16px",
+                    style: this.state.readonly ? { borderRadius: "8px" } : {
+                        borderRadius: "8px",
                         background: palette.background,
                         boxShadow: palette.shadow,
                         cursor: "text"
@@ -225,7 +219,6 @@ class DateEditable extends AbstractDateEditable {
                                 </LocalizationProvider>
                              : undefined
                 }
-					{this.renderHighlightSurface(palette.borderRadius)}
 				</div>
 				{(!this.state.readonly && this.props.allowEmpty) && <FormControlLabel control={<Checkbox disabled={this.state.readonly} checked={this.state.empty} onChange={this.handleAllowEmpty.bind(this)} />} label={this.translate("sin definir")} />}
 			</div>
@@ -236,18 +229,7 @@ class DateEditable extends AbstractDateEditable {
 	    return this._isEmbedded() ? "static" : "inline";
 	};
 
-	renderHighlightSurface = (borderRadius) => {
-		if (this.state.highlighted == null) return null;
-		return <div style={{
-			position: "absolute",
-			inset: 0,
-			zIndex: 2,
-			pointerEvents: "none",
-			borderRadius,
-			...this.highlightBackgroundStyle(),
-			...this.highlightStyle()
-		}}/>;
-	};
+	_highlightFieldStyles = () => outlinedFieldHighlightStyles(this.state.highlighted);
 
 	_isEmbedded = () => {
 	    const embedded = this.props.embedded;

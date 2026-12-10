@@ -1,6 +1,10 @@
 dsl Konos
 
 Translator(Spanish)
+	Translation("Unable to sign in", "No se ha podido iniciar sesión")
+	Translation("The connection to the sign-in system could not be completed. Another attempt can be made in a few minutes.", "No se ha podido completar la conexión con el sistema de inicio de sesión. Se puede reintentar dentro de unos minutos.")
+	Translation("Back to home", "Volver al inicio")
+	Translation("Retry", "Reintentar")
 	Translation("no facets", "no tiene facetas")
 	Translation("no properties", "no tiene propiedades")
 	Translation("no methods", "no tiene métodos")
@@ -42,3 +46,6 @@ Translator(Spanish)
 	Translation("Selected", "Selección")
 	Translation("No options", "Sin opciones")
 	Translation("Available", "Disponible")
+	Translation("No {1}", "Sin {1}")
+	Translation("item", "elemento")
+	Translation("items", "elementos")

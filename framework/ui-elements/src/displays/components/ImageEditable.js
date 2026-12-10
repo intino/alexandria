@@ -24,7 +24,7 @@ const styles = theme => ({
 		background: fieldPalette(theme).background,
 		position: "relative",
 		overflow: "hidden",
-		minHeight: "52px",
+		minHeight: "32px",
 	},
 	emptySurface: {
 		border: `1px solid ${fieldPalette(theme).borderColor}`,
@@ -37,14 +37,14 @@ const styles = theme => ({
 		objectFit: 'contain',
 		position: "absolute",
 		inset: "0",
-		borderRadius: "15px",
+		borderRadius: "8px",
 		background: "transparent",
 	},
 	disabledImage: {
 		background: "transparent !important",
 	},
 	overlay: {
-		borderRadius: "16px",
+		borderRadius: "8px",
 		"justify-content": "center",
 		"align-items": "center",
 		top: "0",
@@ -61,11 +61,11 @@ const styles = theme => ({
 	},
 	readonlySurface: {
 		background: `${theme.palette.mode === "dark" ? "rgba(15,23,42,0.52)" : fieldPalette(theme).background} !important`,
-		borderColor: `${theme.palette.mode === "dark" ? "rgba(255, 255, 255, 0.1)" : fieldPalette(theme).borderColor} !important`,
+		borderColor: `var(--alex-field-border-disabled) !important`,
 		boxShadow: `${theme.palette.mode === "dark" ? "none" : fieldPalette(theme).shadow} !important`,
 		"&:hover": {
 			background: `${theme.palette.mode === "dark" ? "rgba(15,23,42,0.52)" : fieldPalette(theme).background} !important`,
-			borderColor: `${theme.palette.mode === "dark" ? "rgba(255, 255, 255, 0.1)" : fieldPalette(theme).borderColor} !important`,
+			borderColor: `var(--alex-field-border-disabled) !important`,
 			boxShadow: `${theme.palette.mode === "dark" ? "none" : fieldPalette(theme).shadow} !important`,
 		},
 	},
@@ -145,6 +145,7 @@ class ImageEditable extends AbstractImageEditable {
 	}
 
 	handlePreview(e) {
+		if (this.closePreview != null) this.closePreview();
 		const overlay = document.createElement("div");
 		overlay.style.position = "fixed";
 		overlay.style.top = "0";
@@ -167,19 +168,24 @@ class ImageEditable extends AbstractImageEditable {
 
 		overlay.appendChild(fullImg);
 
-		overlay.addEventListener("click", function () {
-			document.body.removeChild(overlay);
-		});
-
-		document.addEventListener("keydown", function escClose(e) {
-			if (e.key === "Escape") {
-				document.body.removeChild(overlay);
-				document.removeEventListener("keydown", escClose);
-			}
-		});
+		const escClose = event => { if (event.key === "Escape") close(); };
+		const close = () => {
+			document.removeEventListener("keydown", escClose);
+			overlay.removeEventListener("click", close);
+			if (overlay.parentNode != null) overlay.parentNode.removeChild(overlay);
+			if (this.closePreview === close) this.closePreview = null;
+		};
+		this.closePreview = close;
+		overlay.addEventListener("click", close);
+		document.addEventListener("keydown", escClose);
 
 		document.body.appendChild(overlay);
 	};
+
+	componentWillUnmount() {
+		if (this.closePreview != null) this.closePreview();
+		super.componentWillUnmount();
+	}
 
 	handleDownload(e) {
 	    this.requester.download();

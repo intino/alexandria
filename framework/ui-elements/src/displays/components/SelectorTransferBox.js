@@ -7,7 +7,7 @@ import DisplayFactory from "alexandria-ui-elements/src/displays/DisplayFactory";
 import {withSnackbar} from "alexandria-ui-elements/src/util/notistackCompat";
 import Theme from "app-elements/gen/Theme";
 import {Button, List, ListItemButton, ListItemText, Paper} from "@mui/material";
-import {fieldPalette} from "./FieldStyles";
+import {fieldControlStyles, fieldPalette} from "./FieldStyles";
 
 const styles = theme => ({
 	container: {
@@ -31,7 +31,7 @@ const styles = theme => ({
 		height: "240px",
 		display: "flex",
 		flexDirection: "column",
-		borderRadius: "16px",
+		borderRadius: "8px",
 		overflow: "hidden",
 	},
 	panelHeader: {
@@ -57,14 +57,16 @@ const styles = theme => ({
 		},
 	},
 	actionButton: {
+		...fieldControlStyles,
 		minWidth: "44px",
-		borderRadius: "12px",
+		borderRadius: "8px",
 	},
 	item: {
+		...fieldControlStyles,
 		minHeight: "32px",
 		margin: "2px 6px",
-		padding: "4px 10px",
-		borderRadius: "10px",
+		padding: "5px 8px",
+		borderRadius: "8px",
 	},
 	itemText: {
 		"& .MuiListItemText-primary": {

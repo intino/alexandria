@@ -1,16 +1,38 @@
-import {syncThemeCssVariables, themeFormatValue} from "./ThemeTokens";
+import {syncThemeCssVariables} from "./ThemeTokens";
 
-const normalizeFieldRadius = (value) => {
-	if (value == null) return "16px";
-	const numeric = parseFloat(value);
-	if (Number.isNaN(numeric)) return value;
-	return numeric < 12 ? "16px" : value;
+export const fieldControlStyles = {
+	boxSizing: "border-box",
+	height: "32px",
+	minHeight: "32px",
+	borderRadius: "8px",
+	padding: "5px 8px",
+	lineHeight: "20px",
+};
+
+export const outlinedFieldHighlightStyles = (highlight) => {
+	if (highlight == null) return {};
+	const result = {};
+	if (highlight.accent != null) {
+		result["&&& .MuiOutlinedInput-root, &&& .MuiPickersOutlinedInput-root"] = {
+			background: `color-mix(in srgb, ${highlight.accent} 14%, var(--alex-field-bg)) !important`,
+			boxShadow: "none",
+		};
+		result["&&& .MuiOutlinedInput-notchedOutline, &&& .MuiPickersOutlinedInput-notchedOutline"] = {
+			borderColor: `color-mix(in srgb, ${highlight.accent} 72%, var(--alex-field-border)) !important`,
+		};
+	}
+	if (highlight.text != null) {
+		result["&&& .MuiInputBase-input, &&& .MuiPickersSectionList-sectionContent"] = {
+			color: `${highlight.text} !important`,
+		};
+	}
+	return result;
 };
 
 export const fieldPalette = (theme) => {
 	const dark = theme.palette.mode === "dark";
 	syncThemeCssVariables(theme);
-	const borderRadius = normalizeFieldRadius(themeFormatValue(theme, "whiteBackground", "borderRadius", "16px"));
+	const borderRadius = "8px";
 	return {
 		dark,
 		background: "var(--alex-field-bg)",
@@ -24,7 +46,7 @@ export const fieldPalette = (theme) => {
 		disabledBackground: dark ? "rgba(15,23,42,0.52)" : "rgba(15,23,42,0.03)",
 		disabledText: dark ? "rgba(255,255,255,0.92)" : "rgba(15,23,42,0.92)",
 		focusRing: dark ? "rgba(96,165,250,0.22)" : "rgba(25,118,210,0.14)",
-		shadow: dark ? "none" : "inset 0 1px 0 rgba(255,255,255,0.75)",
+		shadow: "none",
 		borderRadius,
 	};
 };
@@ -61,7 +83,7 @@ export const outlinedFieldStyles = (theme) => {
 			borderRadius,
 			backgroundColor: background,
 			color: textColor,
-			minHeight: "52px",
+			minHeight: "32px",
 			boxShadow: shadow,
 			transition: "background-color 160ms ease, box-shadow 160ms ease, border-color 160ms ease",
 		},
@@ -76,7 +98,7 @@ export const outlinedFieldStyles = (theme) => {
 		},
 		"& .MuiInputBase-root.Mui-focused": {
 			backgroundColor: focusBackground,
-			boxShadow: `0 0 0 4px ${focusRing}`,
+			boxShadow: "none",
 		},
 		"& .MuiInputBase-root.Mui-disabled": {
 			backgroundColor: disabledBackground,
@@ -91,19 +113,20 @@ export const outlinedFieldStyles = (theme) => {
 			borderColor: hoverBorderColor,
 		},
 		"& .MuiInputBase-root.Mui-disabled:hover .MuiOutlinedInput-notchedOutline": {
-			borderColor: dark ? "var(--alex-field-border-disabled)" : "rgba(15,23,42,0.1)",
+			borderColor: "var(--alex-field-border-disabled)",
 		},
 		"& .MuiInputBase-root.Mui-focused .MuiOutlinedInput-notchedOutline": {
 			borderColor: focusColor,
 			borderWidth: "1px",
 		},
 		"& .MuiInputBase-root.Mui-disabled .MuiOutlinedInput-notchedOutline": {
-			borderColor: dark ? "var(--alex-field-border-disabled)" : "rgba(15,23,42,0.1)",
+			borderColor: "var(--alex-field-border-disabled)",
 		},
 		"& .MuiOutlinedInput-input": {
-			minHeight: "28px",
-			paddingTop: "11px",
-			paddingBottom: "11px",
+			boxSizing: "border-box",
+			height: "32px",
+			minHeight: "0",
+			padding: "5px 8px",
 			color: textColor,
 		},
 		"& .MuiOutlinedInput-input::placeholder": {
@@ -122,8 +145,12 @@ export const outlinedFieldStyles = (theme) => {
 			marginTop: "6px",
 		},
 		"& .MuiOutlinedInput-multiline": {
-			padding: "6px 0",
-			minHeight: "auto",
+			padding: "5px 8px",
+			minHeight: "32px",
+		},
+		"& .MuiInputBase-inputMultiline": {
+			height: "auto",
+			padding: 0,
 		},
 	};
 };
@@ -185,15 +212,15 @@ export const outlinedSurfaceStyles = (theme) => {
 		"&:focus-within": {
 			background: dark ? "rgba(144,202,249,0.12)" : "#e3f2fd",
 			borderColor: focusColor,
-			boxShadow: `0 0 0 4px ${focusRing}`,
+			boxShadow: "none",
 		},
 	};
 };
 
 export const fieldErrorStyles = (theme, overrides = {}) => ({
 	top: "50%",
-	left: "16px",
-	right: "12px",
+	left: "8px",
+	right: "8px",
 	bottom: "auto",
 	color: theme.palette.mode === "dark" ? "white" : "#c62828",
 	position: "absolute",

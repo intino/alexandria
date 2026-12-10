@@ -25,7 +25,7 @@ const styles = theme => ({
 		...outlinedSurfaceStyles(theme),
 		position: "relative",
 		overflow: "hidden",
-		minHeight: "52px",
+		minHeight: "32px",
 		background: fieldPalette(theme).background,
 		boxShadow: fieldPalette(theme).shadow,
 		border: "none",
@@ -36,8 +36,7 @@ const styles = theme => ({
 		},
 		"&:focus-within": {
 			background: fieldPalette(theme).focusBackground,
-			outline: "1px solid " + fieldPalette(theme).focusColor,
-			boxShadow: "0 0 0 4px " + fieldPalette(theme).focusRing,
+			boxShadow: "none",
 		},
 	},
 	editableSurface: {
@@ -71,22 +70,20 @@ const styles = theme => ({
 	},
 	readonlySurface: {
 		background: theme.palette.mode === "dark" ? "rgba(15,23,42,0.52) !important" : "rgba(15,23,42,0.03) !important",
-		outline: "1px solid " + (theme.palette.mode === "dark" ? "rgba(148,163,184,0.16)" : "rgba(15,23,42,0.1)"),
 		boxShadow: "none !important",
 		"&:hover": {
 			background: theme.palette.mode === "dark" ? "rgba(15,23,42,0.52) !important" : "rgba(15,23,42,0.03) !important",
-			outline: "1px solid " + (theme.palette.mode === "dark" ? "rgba(148,163,184,0.16)" : "rgba(15,23,42,0.1)"),
 			boxShadow: "none !important",
 		},
 	},
 	pasteInput: {
 		border: "none",
-		borderRadius: "16px",
+		borderRadius: "8px",
 		marginTop: "5px",
-		height: "52px",
+		height: "32px",
 		boxSizing: "border-box",
-		padding: "0 16px",
-		lineHeight: "52px",
+		padding: "5px 8px",
+		lineHeight: "22px",
 		background: fieldPalette(theme).background,
 		boxShadow: fieldPalette(theme).shadow,
 		outline: "1px solid " + fieldPalette(theme).borderColor,
@@ -99,7 +96,7 @@ const styles = theme => ({
 		"&:focus": {
 			background: fieldPalette(theme).focusBackground + "!important",
 			outline: "1px solid " + fieldPalette(theme).focusColor + " !important",
-			boxShadow: "0 0 0 4px " + fieldPalette(theme).focusRing + " !important",
+			boxShadow: "none !important",
 		},
 		"&:focus-visible": {
 			outlineStyle: "solid",
@@ -108,7 +105,7 @@ const styles = theme => ({
 		}
 	},
 	readonlyPasteInput: {
-		outline: "1px solid " + (theme.palette.mode === "dark" ? "rgba(148,163,184,0.16)" : "rgba(15,23,42,0.1)"),
+		outline: "1px solid " + "var(--alex-field-border-disabled)",
 		boxShadow: "none",
 		color: theme.palette.mode === "dark" ? "rgba(226,232,240,0.36)" : "#00000030",
 		"&::placeholder": {
@@ -116,7 +113,7 @@ const styles = theme => ({
 		},
 		"&:hover": {
 			background: theme.palette.mode === "dark" ? "rgba(15,23,42,0.52) !important" : "none !important",
-			outline: "1px solid " + (theme.palette.mode === "dark" ? "rgba(148,163,184,0.16)" : "rgba(15,23,42,0.1)"),
+			outline: "1px solid " + "var(--alex-field-border-disabled)",
 			boxShadow: "none",
 		},
 	},
@@ -347,7 +344,7 @@ class FileEditable extends AbstractFile {
 			inset: 0,
 			zIndex,
 			pointerEvents: "none",
-			borderRadius: "16px",
+			borderRadius: "8px",
 			...this.highlightBackgroundStyle(),
 			...this.highlightStyle()
 		}}/>;

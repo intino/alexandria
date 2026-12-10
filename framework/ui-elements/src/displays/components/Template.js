@@ -12,13 +12,20 @@ export default class Template extends AbstractTemplate {
 	};
 
 	enableCloseManager = () => {
+	    if (this.beforeUnloadListener != null) return;
 	    const template = this;
-	    window.addEventListener("beforeunload", function(event) {
+	    this.beforeUnloadListener = function(event) {
 	        if (template.state.canClose) return;
             event.returnValue = true;
             return true;
-        });
+        };
+        window.addEventListener("beforeunload", this.beforeUnloadListener);
 	};
+
+    componentWillUnmount() {
+        window.removeEventListener("beforeunload", this.beforeUnloadListener);
+        super.componentWillUnmount();
+    };
 
 	canClose = (value) => {
 	    this.setState({ canClose : value });

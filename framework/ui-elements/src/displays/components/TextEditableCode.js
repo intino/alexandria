@@ -45,7 +45,7 @@ const styles = theme => ({
 			flex: 1,
 			width: "100% !important",
 			height: "100% !important",
-			borderRadius: "16px",
+			borderRadius: "8px",
 			backgroundColor: fieldPalette(theme).background,
 			color: fieldPalette(theme).textColor,
 		},

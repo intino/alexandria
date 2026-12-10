@@ -11,7 +11,7 @@ public class AuthenticateCallbackAction {
     }
 
     public void whenLoggedOut(User user) {
-        updateUser(null);
+        session.logout();
     }
 
     private void updateUser(User user) {

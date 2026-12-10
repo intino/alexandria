@@ -2,6 +2,7 @@
     outline-style: solid;
     outline-width: 2px !important;
     outline-color: #0b487f !important;
+    outline-offset: 2px;
 }
 
 :root {
@@ -10,12 +11,14 @@
     --alex-field-bg-focus: #ddefff;
     --alex-field-shell-bg: rgba(59, 130, 246, 0.06);
     --alex-field-border: rgba(15, 23, 42, 0.42);
+    --alex-field-border-disabled: rgba(15, 23, 42, 0.1);
     --alex-field-border-hover: rgba(15, 23, 42, 0.56);
     --alex-field-focus: #1976d2;
     --alex-field-label: rgba(15, 23, 42, 0.62);
     --alex-field-text: rgba(15, 23, 42, 0.92);
     --alex-field-placeholder: rgba(15, 23, 42, 0.46);
-    --alex-field-height: 52px;
+    --alex-field-height: 32px;
+    --alex-field-radius: 8px;
     --alex-collection-bg: rgba(248, 251, 255, 0.72);
     --alex-collection-header-bg: rgba(248, 251, 255, 0.96);
     --alex-collection-row-hover-bg: rgba(15, 23, 42, 0.05);
@@ -52,12 +55,12 @@
 .text-editable-rich-editor.readonly .rsw-editor,
 .fileeditable-surface-readonly,
 .fileeditable-dropzone-readonly {
-    border-color: #e7e7e9 !important;
+    border-color: var(--alex-field-border-disabled) !important;
     outline: 0 !important;
 }
 
 .alex-fileeditable-paste-input-readonly {
-    border: 1px solid #e7e7e9 !important;
+    border: 1px solid var(--alex-field-border-disabled) !important;
     outline: 0 !important;
 }
 
@@ -85,8 +88,8 @@
     background: var(--alex-field-bg) !important;
     background-color: var(--alex-field-bg) !important;
     border: 1px solid var(--alex-field-border) !important;
-    border-radius: 16px !important;
-    box-shadow: inset 0 1px 0 rgba(255,255,255,0.75);
+    border-radius: 8px !important;
+    box-shadow: none;
     overflow: hidden;
 }
 
@@ -106,11 +109,11 @@
     background: var(--alex-field-bg-focus) !important;
     background-color: var(--alex-field-bg-focus) !important;
     border-color: var(--alex-field-focus) !important;
-    box-shadow: 0 0 0 4px rgba(25, 118, 210, 0.14) !important;
+    box-shadow: none !important;
 }
 
 .dark.text-editable-rich-editor:not(.readonly) .rsw-editor:focus-within {
-    box-shadow: 0 0 0 4px rgba(96, 165, 250, 0.22) !important;
+    box-shadow: none !important;
 }
 
 .text-editable-rich-editor:not(.readonly) .rsw-toolbar {
@@ -134,8 +137,8 @@
 .date-editable:not(.readonly) .MuiInputBase-formControl {
     background: var(--alex-field-bg) !important;
     background-color: var(--alex-field-bg) !important;
-    border-radius: 16px !important;
-    box-shadow: inset 0 1px 0 rgba(255,255,255,0.75);
+    border-radius: 8px !important;
+    box-shadow: none;
 }
 
 .dark.date-editable:not(.readonly) .MuiInputBase-root,
@@ -169,7 +172,7 @@
 .date-editable:not(.readonly) .MuiOutlinedInput-notchedOutline,
 .date-editable:not(.readonly) .MuiPickersOutlinedInput-notchedOutline {
     border-color: var(--alex-field-border) !important;
-    border-radius: 16px !important;
+    border-radius: 8px !important;
 }
 
 .date-editable:not(.readonly) .MuiInputBase-root:hover .MuiOutlinedInput-notchedOutline,
@@ -184,13 +187,14 @@
 
 .selector-combo-box .MuiInputBase-root legend,
 .selector-collection-box .MuiInputBase-root legend {
-    font-size: 1em !important;
+    font-size: 0.75em !important;
     max-width: 100% !important;
 }
 
 .selector-combo-box .MuiInputBase-root legend > span,
 .selector-collection-box .MuiInputBase-root legend > span {
-    display: block !important;
+    display: inline-block !important;
+    padding: 0 5px;
 }
 
 .MuiInputBase-input {
@@ -198,37 +202,165 @@
 }
 
 .MuiOutlinedInput-input {
-    min-height: 28px;
-    padding-top: 11px !important;
-    padding-bottom: 11px !important;
+    box-sizing: border-box !important;
+    height: var(--alex-field-height);
+    min-height: 0;
+    padding-left: 8px !important;
+    padding-right: 8px !important;
+    padding-top: 5px !important;
+    padding-bottom: 5px !important;
+}
+
+.MuiInputBase-root,
+.MuiPickersInputBase-root {
+    box-sizing: border-box;
+    min-height: var(--alex-field-height);
+    border-radius: var(--alex-field-radius) !important;
+}
+
+.MuiOutlinedInput-notchedOutline,
+.MuiPickersOutlinedInput-notchedOutline {
+    border-radius: var(--alex-field-radius) !important;
+    border-width: 1px !important;
+    box-shadow: none !important;
+}
+
+/* The surrounding field already draws the focus border. */
+.MuiOutlinedInput-root .MuiInputBase-input:focus-visible,
+.MuiPickersInputBase-root [contenteditable]:focus-visible {
+    outline: none !important;
+}
+
+.MuiOutlinedInput-root.MuiInputBase-adornedStart,
+.MuiOutlinedInput-root.MuiInputBase-adornedEnd,
+.MuiPickersOutlinedInput-root {
+    padding-left: 8px !important;
+    padding-right: 8px !important;
+}
+
+.MuiInputBase-adornedStart > .MuiInputBase-input {
+    padding-left: 0 !important;
+}
+
+.MuiInputBase-adornedEnd > .MuiInputBase-input {
+    padding-right: 0 !important;
+}
+
+.MuiInputAdornment-root .MuiIconButton-root {
+    margin: 0 !important;
+}
+
+.MuiInputAdornment-root:has(> .MuiIconButton-root) {
+    gap: 4px;
+}
+
+.MuiSelect-select.MuiOutlinedInput-input {
+    padding-right: 32px !important;
+}
+
+.MuiInputLabel-outlined:not(.MuiInputLabel-shrink) {
+    transform: translate(8px, 6px) scale(1);
+}
+
+.MuiInputLabel-outlined.MuiInputLabel-shrink {
+    transform: translate(8px, -9px) scale(0.75);
+}
+
+/* Reserve space before focus too, so floating labels never shift the layout. */
+.MuiFormControl-root:not(.MuiFormControl-marginNormal):has(> .MuiInputLabel-root:not(:empty)) {
+    margin-top: 12px;
+}
+
+.MuiButtonBase-root.MuiButton-root,
+.MuiButtonBase-root.MuiIconButton-root,
+.MuiButtonBase-root.MuiToggleButton-root {
+    box-sizing: border-box;
+    height: 32px;
+    min-height: 32px;
+    border-radius: 8px !important;
+}
+
+.MuiButtonBase-root.MuiButton-outlined,
+.MuiButtonBase-root.MuiToggleButton-root {
+    border-width: 1px !important;
+    box-shadow: none !important;
+}
+
+.MuiButtonBase-root.MuiToggleButton-root {
+    padding: 5px 8px !important;
+}
+
+.MuiButtonGroup-root.MuiButtonGroup-horizontal {
+    border-radius: 8px;
+    box-shadow: none;
+}
+
+.MuiButtonGroup-root.MuiButtonGroup-horizontal > .MuiButton-root {
+    border-radius: 0 !important;
+}
+
+.MuiButtonGroup-root.MuiButtonGroup-horizontal > .MuiButtonGroup-firstButton {
+    border-start-start-radius: 8px !important;
+    border-end-start-radius: 8px !important;
+}
+
+.MuiButtonGroup-root.MuiButtonGroup-horizontal > .MuiButtonGroup-lastButton {
+    border-start-end-radius: 8px !important;
+    border-end-end-radius: 8px !important;
+}
+
+.MuiButtonGroup-root > .action-split-menu-button {
+    flex: 0 0 32px;
+    width: 32px;
+    min-width: 32px;
+    padding: 4px;
+}
+
+.MuiButton-root {
+    padding-top: 5px;
+    padding-bottom: 5px;
+}
+
+.MuiButtonBase-root.MuiIconButton-root {
+    width: 32px;
+    padding: 4px;
+}
+
+.basic-multi-select .select__indicator {
+    padding: 4px;
+}
+
+.alexandria-searchbox .MuiOutlinedInput-input {
+    padding-left: 32px !important;
+    padding-right: 32px !important;
 }
 
 .selector-combo-box .MuiInputBase-formControl, .selector-collection-box .MuiInputBase-formControl  {
-    min-height: 28px;
+    min-height: 32px;
     padding-top: 0 !important;
     padding-bottom: 0 !important;
 }
 
 .selector-combo-box.text-view .MuiInputBase-formControl {
-    min-height: auto;
+    min-height: 32px;
     padding-top: 0 !important;
     padding-bottom: 0 !important;
 }
 
 .selector-combo-box.filter-view .MuiInputBase-formControl {
-    min-height: 20px;
+    min-height: 32px;
     padding-top: 0 !important;
     padding-bottom: 0 !important;
 }
 
 .selector-combo-box.filter-view .MuiFormControl-root {
-    min-height: 38px;
-    height: 38px;
+    min-height: 32px;
+    height: 32px;
 }
 
 .selector-combo-box.filter-view .MuiInputBase-root {
-    min-height: 38px;
-    height: 38px;
+    min-height: 32px;
+    height: 32px;
 }
 
 .Mui-focused.MuiInputBase-formControl, .selector-combo-box.focus .MuiInputBase-formControl, .selector-collection-box.focus .MuiInputBase-formControl {
@@ -251,15 +383,15 @@
 
 .MuiInputBase-formControl {
     background: var(--alex-field-bg) !important;
-    border-radius: 16px !important;
+    border-radius: 8px !important;
     color: var(--alex-field-text) !important;
-    box-shadow: inset 0 1px 0 rgba(255,255,255,0.75);
+    box-shadow: none;
     min-height: var(--alex-field-height);
 }
 
 .dark .MuiInputBase-formControl {
     background: var(--alex-field-bg) !important;
-    border-radius: 16px !important;
+    border-radius: 8px !important;
     box-shadow: none !important;
 }
 
@@ -290,7 +422,7 @@
 .dark .MuiInputBase-root.Mui-focused .MuiOutlinedInput-notchedOutline,
 .dark .MuiInputBase-root.Mui-focused .MuiPickersOutlinedInput-notchedOutline {
     border-color: var(--alex-field-focus) !important;
-    box-shadow: 0 0 0 4px rgba(96, 165, 250, 0.22);
+    box-shadow: none;
 }
 
 .dark .MuiOutlinedInput-input::placeholder,
@@ -300,12 +432,12 @@
 
 .MuiInputBase-formControl:hover {
     background: var(--alex-field-bg-hover) !important;
-    border-radius: 16px;
+    border-radius: 8px;
 }
 
 .dark .MuiInputBase-formControl:hover {
     background: var(--alex-field-bg-hover) !important;
-    border-radius: 16px;
+    border-radius: 8px;
 }
 
 .export-selector .MuiInputBase-formControl:hover,
@@ -341,9 +473,9 @@
 .export-selector .MuiInputBase-root {
     background: var(--alex-field-bg) !important;
     background-color: var(--alex-field-bg) !important;
-    border-radius: 16px !important;
+    border-radius: 8px !important;
     color: var(--alex-field-text) !important;
-    box-shadow: inset 0 1px 0 rgba(255,255,255,0.75);
+    box-shadow: none;
     min-height: var(--alex-field-height);
 }
 
@@ -357,7 +489,7 @@
 
 .export-selector .MuiOutlinedInput-notchedOutline {
     border-color: var(--alex-field-border) !important;
-    border-radius: 16px !important;
+    border-radius: 8px !important;
 }
 
 .export-selector .MuiInputBase-root:hover .MuiOutlinedInput-notchedOutline {
@@ -373,9 +505,9 @@
     color: var(--alex-field-text) !important;
     display: flex !important;
     align-items: center;
-    min-height: 28px !important;
-    padding-top: 11px !important;
-    padding-bottom: 11px !important;
+    min-height: 0 !important;
+    padding-top: 5px !important;
+    padding-bottom: 5px !important;
 }
 
 .export-selector .MuiSvgIcon-root {
@@ -431,6 +563,8 @@
 
 .basic-multi-select {
     width: 100%;
+    position: relative;
+    z-index: 1;
 }
 
 .basic-multi-select .select__indicator-separator {
@@ -443,12 +577,12 @@
 
 .selector-combo-box.focus fieldset, .selector-collection-box.focus fieldset {
     border: 1px solid var(--alex-field-focus) !important;
-    border-radius: 16px;
-    box-shadow: 0 0 0 4px rgba(25, 118, 210, 0.14);
+    border-radius: 8px;
+    box-shadow: none;
 }
 
 .dark.selector-combo-box.focus fieldset, .dark.selector-collection-box.focus fieldset {
-    box-shadow: 0 0 0 4px rgba(96, 165, 250, 0.22);
+    box-shadow: none;
 }
 
 .dark .selector-combo-box .PrivateNotchedOutline-root-46,
@@ -462,19 +596,19 @@
 .dark .selector-combo-box .Mui-focused .PrivateNotchedOutline-root-46,
 .dark .selector-collection-box .Mui-focused .PrivateNotchedOutline-root-46 {
     border-color: var(--alex-field-focus) !important;
-    box-shadow: 0 0 0 4px rgba(96, 165, 250, 0.22);
+    box-shadow: none;
 }
 
 .basic-multi-select .select__control, .basic-multi-select .select__control:hover {
-    background: transparent;
-    border: 0;
-    box-shadow: none;
+    background: transparent !important;
+    border: 0 !important;
+    box-shadow: none !important;
 }
 
 .select__control--is-focused {
     border-color: #555 !important;
     border-width: 0 !important;
-    box-shadow: 0 0 0 1px transparent !important;
+    box-shadow: none !important;
 }
 
 .selector-combo-box.no-label .PrivateNotchedOutline-root-46, .selector-collection-box.no-label .PrivateNotchedOutline-root-46 {
@@ -493,17 +627,17 @@
     border-style: solid;
     border-width: 1px;
     border-color: var(--alex-field-border);
-    border-radius: 16px;
+    border-radius: 8px;
     pointer-events: none;
     transition: border-color 160ms ease, box-shadow 160ms ease;
 }
 
 .selector-combo-box.filter-view .PrivateNotchedOutline-root-46 {
     padding: 0 !important;
-    top: 6px;
+    top: -5px;
     height: auto;
     transform: none;
-    border-radius: 19px;
+    border-radius: 8px;
 }
 
 .PrivateNotchedOutline-legendLabelled-48 {
@@ -540,7 +674,7 @@
 
 .image-editable .image-gallery-image {
     aspect-ratio: 1;
-    border-radius: 14px;
+    border-radius: 8px;
 }
 
 .text-editable-rich-editor.readonly .rsw-toolbar {
@@ -548,7 +682,23 @@
 }
 
 .MuiOutlinedInput-multiline {
-    padding: 10px 14px !important;
+    padding: 5px 8px !important;
+}
+
+.MuiOutlinedInput-root.MuiInputBase-multiline {
+    height: auto;
+    padding: 5px 8px !important;
+}
+
+.MuiOutlinedInput-root .MuiInputBase-inputMultiline {
+    height: auto;
+    padding: 0 !important;
+}
+
+.text-editable-rich-editor .rsw-ce {
+    box-sizing: border-box;
+    min-height: 32px;
+    padding: 5px 8px;
 }
 
 .MuiFormHelperText-root, .MuiFormHelperText-contained {
@@ -560,7 +710,10 @@
 }
 
 .MuiPickersInputBase-sectionsContainer {
-    padding-left: 4px;
+    box-sizing: border-box;
+    min-height: 0 !important;
+    height: 32px;
+    padding: 5px 0 !important;
 }
 
 .date-editable .MuiInputBase-formControl,
@@ -596,7 +749,7 @@
 .date-editable.readonly .MuiInputBase-root:hover .MuiOutlinedInput-notchedOutline,
 .date-editable.readonly .MuiPickersOutlinedInput-root:hover .MuiPickersOutlinedInput-notchedOutline,
 .date-editable.readonly .MuiPickersOutlinedInput-root:hover .MuiOutlinedInput-notchedOutline {
-    border-color: #e7e7e9 !important;
+    border-color: var(--alex-field-border-disabled) !important;
 }
 
 .dark .date-editable .MuiPickersOutlinedInput-notchedOutline,
@@ -648,7 +801,7 @@
     transform: translateY(-8px) scale(0.75);
     transform-origin: top left;
     line-height: 1;
-    background: var(--alex-field-bg);
+    background: transparent;
     color: var(--alex-field-label) !important;
     font-weight: 500;
     pointer-events: none;
@@ -685,7 +838,7 @@
 
 .dark .selector-combo-box .MuiInputBase-formControl,
 .selector-combo-box.dark .MuiInputBase-formControl {
-    border-radius: var(--alex-field-radius, 16px) !important;
+    border-radius: var(--alex-field-radius, 8px) !important;
     background-clip: padding-box;
     box-sizing: border-box;
 }

@@ -1,14 +1,14 @@
 import React, {Suspense} from "react";
 import {
-	AppBar,
-	Dialog as MuiDialog,
-	DialogContent,
-	Fade,
-	Grow,
-	IconButton,
-	Slide,
-	Typography,
-	Zoom
+    AppBar,
+    Dialog as MuiDialog,
+    DialogContent,
+    Fade,
+    Grow,
+    IconButton,
+    Slide,
+    Typography,
+    Zoom
 } from "@mui/material"
 import {Close, NavigateBefore, NavigateNext} from "@mui/icons-material";
 import {withStyles} from 'alexandria-ui-elements/src/util/muiStylesCompat';
@@ -40,7 +40,7 @@ const styles = theme => ({
     },
     contentWithHeader : {
         overflow: "hidden",
-        marginTop: "74px",
+        minHeight: 0,
     },
     content : {
         padding: "0 !important",
@@ -143,7 +143,7 @@ class Layer extends AbstractLayer {
 		const showNext = this.state.toolbar.next.visible;
 		const nextDisabled = !this.state.toolbar.next.enabled;
 		return (
-			<AppBar style={style} className={classes.header}>
+			<AppBar position="static" style={{...style, flexShrink: 0}} className={classes.header}>
 				<div className="layout horizontal flex center">
 					{showHome && <a onClick={this.handleShowHome.bind(this)} className={classes.link}><Typography variant="h5" className={classes.title}>{this.translate(this.state.title)}</Typography></a>}
 					{!showHome && <Typography variant="h5" className={classes.title}>{this.translate(this.state.title)}</Typography>}

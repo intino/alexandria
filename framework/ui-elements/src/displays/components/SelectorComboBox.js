@@ -17,11 +17,11 @@ export const SelectorComboBoxTextViewStyles = {
 		...provided,
 		background: 'transparent',
 		border: '0',
-		minHeight: '20px',
+		minHeight: '32px',
 	}),
 	valueContainer: (provided, state) => ({
 		...provided,
-		padding: '0 6px',
+		padding: '5px 8px',
 	}),
 	input: (provided, state) => ({
 		...provided,
@@ -39,14 +39,14 @@ export const SelectorComboBoxTextViewStyles = {
 export const SelectorComboBoxFilterViewStyles = {
 	control: (provided, state) => ({
 		...provided,
-		minHeight: '38px',
-		height: '38px',
-		borderRadius: '19px',
+		minHeight: '32px',
+		height: '32px',
+		borderRadius: '8px',
 	}),
 	valueContainer: (provided, state) => ({
 		...provided,
-		height: '36px',
-		padding: '0 13px',
+		height: '30px',
+		padding: '5px 8px',
 	}),
 	input: (provided, state) => ({
 		...provided,
@@ -56,7 +56,7 @@ export const SelectorComboBoxFilterViewStyles = {
 	}),
 	indicatorsContainer: (provided, state) => ({
 		...provided,
-		height: '36px',
+		height: '30px',
 		paddingRight: '8px !important'
 	}),
 };
@@ -74,10 +74,10 @@ export function selectorComboBoxStyles(theme) {
 			...provided,
 			background: state.selectProps.highlighted != null && state.selectProps.highlighted.accent != null ? `color-mix(in srgb, ${state.selectProps.highlighted.accent} 14%, ${controlBackground})` : controlBackground,
 			color: state.selectProps.highlighted != null && state.selectProps.highlighted.text != null ? state.selectProps.highlighted.text : provided.color,
-			borderRadius: "16px",
-			boxShadow: state.selectProps.highlighted != null && state.selectProps.highlighted.accent != null ? `inset 0 0 0 1px color-mix(in srgb, ${state.selectProps.highlighted.accent} 72%, transparent), 0 0 0 2px color-mix(in srgb, ${state.selectProps.highlighted.accent} 16%, transparent)` : "none",
-			minHeight: state.isMulti ? "52px" : "0",
-			height: state.isMulti ? "auto" : "52px",
+			borderRadius: "8px",
+			boxShadow: "none",
+			minHeight: "32px",
+			height: state.isMulti ? "auto" : "32px",
 			borderColor: state.selectProps.highlighted != null && state.selectProps.highlighted.accent != null ? state.selectProps.highlighted.accent : palette.borderColor,
 			cursor: state.isDisabled ? "default" : provided.cursor,
 			":hover": {
@@ -87,9 +87,12 @@ export function selectorComboBoxStyles(theme) {
 		}),
 		valueContainer: (provided, state) => ({
 			...provided,
-			padding: state.isMulti ? "7px 13px" : "0 13px",
-			minHeight: state.isMulti ? "50px" : undefined,
-			height: state.isMulti ? "auto" : "50px",
+			boxSizing: "border-box",
+			lineHeight: "20px",
+			rowGap: "2px",
+			padding: "5px 8px",
+			minHeight: state.isMulti ? "30px" : undefined,
+			height: state.isMulti ? "auto" : "30px",
 		}),
 		singleValue: (provided, state) => ({
 			...provided,
@@ -97,19 +100,27 @@ export function selectorComboBoxStyles(theme) {
 		}),
 		input: (provided) => ({
 			...provided,
+			lineHeight: "20px",
 			margin: 0,
 			paddingTop: 0,
 			paddingBottom: 0,
 		}),
 		multiValue: (provided, state) => ({
 			...provided,
+			boxSizing: "border-box",
+			height: "20px",
+			minHeight: "20px",
+			alignItems: "center",
 			borderRadius: "8px",
-			margin: "3px 6px 3px 0",
+			margin: "0 4px 0 0",
 			background: state.isDisabled ? "none" : palette.dark ? "rgba(144, 202, 249, 0.16)" : "rgba(25, 118, 210, 0.10)",
 			boxShadow: "none",
 		}),
 		multiValueRemove: (provided, state) => ({
 			...provided,
+			boxSizing: "border-box",
+			height: "20px",
+			padding: "0 4px",
 			cursor: 'pointer',
 			color: theme.palette.primary.main,
 			display: state.isDisabled ? 'none' : 'inherit',
@@ -122,7 +133,7 @@ export function selectorComboBoxStyles(theme) {
 			...provided,
 			display: state.isDisabled ? 'none' : 'inherit',
 			alignSelf: state.isMulti ? "stretch" : undefined,
-			height: state.isMulti ? "auto" : "50px",
+			height: state.isMulti ? "auto" : "30px",
 			paddingRight: '8px !important',
 		}),
 		placeholder: (provided, state) => ({
@@ -175,15 +186,17 @@ const styles = theme => ({
 		pointerEvents:'all',
 		cursor:'pointer',
 		color: theme.palette.mode === "dark" ? 'rgba(226,232,240,0.92)' : 'black',
-		padding:'4px 6px 4px 6px',
-		//fontSize:'14pt',
+		padding:'0 6px',
+		height: '20px',
+		lineHeight: '20px',
+		fontSize: '0.875rem',
 		textOverflow:'ellipsis',
 		whiteSpace:'nowrap',
 		boxSizing:'border-box',
 		overflow:'hidden',
 	},
 	multiValueLabelReadonly : {
-		padding:'4px 12px 4px 0px',
+		padding:'0 6px',
 		cursor: 'default'
 	},
 });
@@ -252,7 +265,7 @@ class SelectorComboBox extends AbstractSelectorComboBox {
 		return (
 			<div id={this.props.id + "-container"} className={containerClasses} style={{...this.style()}}>
 				{this.renderTraceConsent()}
-				<div className="MuiFormControl-root MuiTextField-root" style={{width:"100%"}}>
+				<div className="MuiFormControl-root MuiTextField-root" style={{width:"100%", position:"relative"}}>
 					<label className={labelClasses} data-shrink="true">
 						{label != null && label !== "" ? this.translate(label) : ""}
 					</label>
@@ -308,8 +321,8 @@ class SelectorComboBox extends AbstractSelectorComboBox {
 							{(label != null && label !== "") &&
 								<legend className="PrivateNotchedOutline-legendLabelled-48 PrivateNotchedOutline-legendNotched-49"><span>{this.translate(label)}</span></legend>
 							}
-							{this.renderHighlightBackground()}
 						</fieldset>
+						{this.renderHighlightBackground()}
 					</div>
 				</div>
 
@@ -333,7 +346,6 @@ class SelectorComboBox extends AbstractSelectorComboBox {
 		const highlighted = this.state.highlighted;
 		if (highlighted == null || highlighted.accent == null) return {};
 		return {
-			...this.highlightStyle(),
 			borderColor: `color-mix(in srgb, ${highlighted.accent} 72%, var(--alex-field-border))`
 		};
 	};
