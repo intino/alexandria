@@ -1,11 +1,9 @@
 import io.intino.alexandria.jmx.JMXServer;
 
-import java.util.Collections;
-
 public class JMXServerTest {
 
 	public static void main(String[] args) {
-		JMXServer server = new JMXServer(Collections.singletonMap("SimpleStandard", null));
-		server.init("");
+		JMXServer server = new JMXServer("");
+		server.registerMBean("SimpleStandard", null);
 	}
 }
