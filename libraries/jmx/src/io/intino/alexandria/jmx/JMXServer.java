@@ -12,20 +12,13 @@ import java.util.logging.Logger;
 public class JMXServer {
 
 	private static final Logger logger = Logger.getGlobal();
-	private final Map<String, Object[]> mbClasses;
 	private final List<ObjectName> registeredBeans = new ArrayList<>();
 	private MBeanServer server;
 	private String context;
 
-	public JMXServer(Map<String, Object[]> classWithParametersMap) {
-		this.mbClasses = classWithParametersMap;
-	}
-
-	public void init(String context) {
+	public JMXServer(String context) {
 		this.context = context;
 		server = allocateServer();
-		for (String mbClass : mbClasses.keySet())
-			registerMBean(server, mbClass, mbClasses.get(mbClass));
 	}
 
 	private MBeanServer allocateServer() {
@@ -41,7 +34,12 @@ public class JMXServer {
 		return server;
 	}
 
-	private void registerMBean(MBeanServer server, String mbeanClassName, Object[] parameters) {
+	public void registerMBeans(Map<String, Object[]> classWithParameters) {
+		for (String mbClass : classWithParameters.keySet())
+			registerMBean(mbClass, classWithParameters.get(mbClass));
+	}
+
+	public void registerMBean(String mbeanClassName, Object[] parameters) {
 		try {
 			final Class<?> mbeanClass = Class.forName(mbeanClassName);
 			String objectName = context + ":type=" + mbeanClass.getInterfaces()[0].getSimpleName() + ",name=" + mbeanClass.getSimpleName();
