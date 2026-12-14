@@ -635,7 +635,7 @@ class Grid extends AbstractGrid {
                 onClick={column.sortable ? this.handleHeaderSortClick.bind(this, column) : undefined}
                 style={{
                     cursor: column.sortable ? 'pointer' : 'default',
-                    minWidth: column.relativeWidth != null ? 0 : column.cssWidth,
+                    minWidth: isIconColumn ? GRID_LAYOUT_OPTIONS.iconColumnWidth : column.relativeWidth != null ? 0 : column.cssWidth,
                     width: column.cssWidth,
                     boxSizing: column.relativeWidth != null ? "border-box" : undefined,
                     whiteSpace: 'nowrap',
@@ -729,14 +729,14 @@ class Grid extends AbstractGrid {
                 className={isIconColumn ? "column-type-" + column.type : undefined}
                 onClick={this.handleRowClick.bind(this, rowIndex, row, column)}
                 style={{
-                    minWidth: column.relativeWidth != null ? 0 : column.cssWidth,
+                    minWidth: isIconColumn ? GRID_LAYOUT_OPTIONS.iconColumnWidth : column.relativeWidth != null ? 0 : column.cssWidth,
                     width: column.cssWidth,
                     boxSizing: column.relativeWidth != null ? "border-box" : undefined,
                     overflow: "hidden",
                     backgroundColor: "transparent"
                 }}
             >
-                {isIconColumn ? column.formatter({ row, value }) :
+                {isIconColumn ? <div className="grid-icon-content">{column.formatter({ row, value })}</div> :
                     <div className="grid-cell-content">{column.formatter({ row, value })}</div>}
             </TableCell>
         );
