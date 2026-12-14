@@ -12,6 +12,7 @@ import moment from 'moment';
 import classNames from 'classnames';
 import 'alexandria-ui-elements/res/styles/components/fields.css';
 import Theme from "app-elements/gen/Theme";
+import {themeFormat} from "./ThemeTokens";
 import {
     errorFieldStyles,
     fieldErrorStyles,
@@ -19,6 +20,23 @@ import {
     outlinedFieldHighlightStyles,
     outlinedFieldStyles
 } from "./FieldStyles";
+
+const validationMessages = {
+    invalidDate: "Enter a valid date or time.",
+    minDate: "The date is earlier than the minimum allowed.",
+    maxDate: "The date is later than the maximum allowed.",
+    disablePast: "Choose a date or time that is not in the past.",
+    disableFuture: "Choose a date or time that is not in the future.",
+    shouldDisableDate: "This date is not available.",
+    shouldDisableMonth: "This month is not available.",
+    shouldDisableYear: "This year is not available.",
+    minTime: "The time is earlier than the minimum allowed.",
+    maxTime: "The time is later than the maximum allowed.",
+    minutesStep: "Choose a time with an allowed minute interval.",
+    "shouldDisableTime-hours": "This hour is not available.",
+    "shouldDisableTime-minutes": "This minute is not available.",
+    "shouldDisableTime-seconds": "This second is not available."
+};
 
 const styles = theme => ({
 	date : outlinedFieldStyles(theme),
@@ -72,8 +90,12 @@ const styles = theme => ({
         borderBottomRightRadius: "50%",
     },
     error : fieldErrorStyles(theme, {
+        top: "0",
+        bottom: "0",
+        transform: "none",
         padding: "0",
-    })
+    }),
+    labelledError: themeFormat(theme, "dateErrorStyle") || {},
 });
 
 class DateEditable extends AbstractDateEditable {
@@ -95,26 +117,26 @@ class DateEditable extends AbstractDateEditable {
 	};
 
     handleError(e) {
-        if (e == null || e === "") {
-            this.lastError = null;
-            return;
-        }
+        this.lastError = e == null || e === "" ? null : e;
         const element = document.getElementById(this.props.id + "-error");
         if (element == null) return;
-        element.innerHTML = e;
-        if (this.inputRef.current != null && this.inputRef.current !== document.activeElement) element.style.display = "block";
-        this.lastError = e;
+        element.textContent = this.lastError != null
+            ? this.translate(validationMessages[this.lastError] || "Check the entered date or time.")
+            : "";
+        element.style.display = this.lastError != null && !this.editing ? "flex" : "none";
     };
 
     handleFocus() {
+        this.editing = true;
         const element = document.getElementById(this.props.id + "-error");
         if (element != null) element.style.display = "none";
     };
 
-    handleBlur() {
-        if (this.lastError == null || this.lastError === "") return;
+    handleBlur(event) {
+        if (event != null && event.currentTarget.contains(event.relatedTarget)) return;
+        this.editing = false;
         const element = document.getElementById(this.props.id + "-error");
-        if (element != null) element.style.display = "block";
+        if (element != null) element.style.display = this.lastError != null ? "flex" : "none";
     };
 
 	handleChange(moment) {
@@ -186,8 +208,8 @@ class DateEditable extends AbstractDateEditable {
 		const isDark = theme != null && theme.palette != null && theme.palette.mode === "dark";
 			return (
 				<div style={{...this.style(), position:'relative'}} className={classNames("date-editable", classes.container, !this.state.readonly ? classes.editable : undefined, this.state.readonly ? "readonly" : undefined, isDark ? "dark" : undefined)}>
-                {!this.state.readonly && <div id={this.props.id + "-error"} className={classes.error} style={{display:'none'}}></div>}
 				<div style={{position: "relative"}}>
+                {!this.state.readonly && <div id={this.props.id + "-error"} className={classNames(classes.error, this.props.label ? classes.labelledError : undefined)} style={{display:'none'}}></div>}
 				{ !showTimePicker ? <LocalizationProvider dateAdapter={AdapterMoment} adapterLocale={Application.configuration.language}>
                                     <DatePicker
                                             format={pattern} className={classes.date}

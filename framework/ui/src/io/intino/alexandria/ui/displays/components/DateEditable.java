@@ -169,8 +169,8 @@ public class DateEditable<DN extends DateEditableNotifier, B extends Box> extend
 
 	private KeyPressListener defaultKeyPressListener() {
 		return e -> {
-			if (e.value() != null) return;
-			value(Instant.now().minus(session().timezoneOffset(), ChronoUnit.MINUTES));
+			if (readonly || value() != null || e.value() != null) return;
+			notifyChange(Instant.now().minus(session().timezoneOffset(), ChronoUnit.MINUTES));
 		};
 	}
 

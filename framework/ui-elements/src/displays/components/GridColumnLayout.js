@@ -57,7 +57,8 @@ export const layoutColumns = (columns, measures, viewportWidth, userWidths, opti
     for (const column of columns) {
         const declared = declaredWidth(column, viewportWidth);
         const user = userWidths[column.name];
-        if (isIconColumn(column)) widths[column.name] = declared != null ? declared : options.iconColumnWidth;
+        // Keep room for a 24px icon and cell padding even when the declared width is narrower.
+        if (isIconColumn(column)) widths[column.name] = Math.max(options.iconColumnWidth, declared != null ? declared : 0);
         else if (user != null) widths[column.name] = user;
         else if (declared != null) widths[column.name] = declared;
         else {
