@@ -4,6 +4,7 @@ const fs = require('node:fs');
 const path = require('node:path');
 const vm = require('node:vm');
 const babel = require('@babel/core');
+const moment = require('moment');
 
 test('labelled date errors use the application theme format and themes without it keep their defaults', () => {
     const source = fs.readFileSync(path.join(__dirname, '../src/displays/components/DateEditable.js'), 'utf8');
@@ -33,11 +34,18 @@ function field() {
         presets: [require.resolve('@babel/preset-env'), require.resolve('@babel/preset-react')]}).code;
     const element = {style: {display: 'none'}, textContent: ''};
     const DateEditable = vm.runInNewContext(source + '\n;DateEditable', {
-        AbstractDateEditable: class {},
+        AbstractDateEditable: class {
+            constructor(props) { this.props = props; this.state = {}; }
+            setState(value) { Object.assign(this.state, value); }
+        },
+        React: {createRef: () => ({current: null})},
+        DateEditableNotifier: class {},
+        DateEditableRequester: class {},
+        moment,
+        window: {setTimeout: callback => callback()},
         document: {getElementById: () => element},
     });
-    const view = Object.create(DateEditable.prototype);
-    view.props = {id: 'date'};
+    const view = new DateEditable({id: 'date'});
     const translations = fs.readFileSync(path.join(__dirname, '../../ui/src/io/intino/alexandria/ui/documentation/I18n.tara'), 'utf8');
     const dictionary = Object.fromEntries([...translations.matchAll(/Translation\("([^"]*)", "([^"]*)"\)/g)]
         .map(match => [match[1], match[2]]));
@@ -57,6 +65,109 @@ test('intermediate date errors stay hidden while typing or moving between date s
     view.handleBlur({currentTarget: {contains: () => false}, relatedTarget: null});
     assert.equal(element.style.display, 'none');
     assert.equal(element.textContent, '');
+});
+
+// Previous wire format: shift to UTC, then normalize weeks in the browser's zone.
+function legacyValue(entered, week = false) {
+    let value = moment(entered).utc().add(entered.utcOffset(), 'm').toDate();
+    if (week) value = moment(value).startOf('week').toDate();
+    return value.getTime();
+}
+
+test('typing the year preserves local dates and the previous wire value, including server echoes', () => {
+    const {view} = field();
+    const sent = [];
+    view.requester.notifyChange = value => sent.push(value);
+    for (const date of ['0002-10-09', '0020-10-09', '0202-10-09', '2022-10-09', '2026-01-15', '2026-07-15']) {
+        const entered = moment(date + ' 00:00:00', 'YYYY-MM-DD HH:mm:ss', true);
+        view.handleChange(entered);
+        assert.equal(moment(view.state.value).format('YYYY-MM-DD HH:mm:ss'), date + ' 00:00:00');
+        assert.equal(sent.at(-1), legacyValue(entered));
+        view.refresh(sent.at(-1));
+        assert.equal(moment(view.state.value).format('YYYY-MM-DD HH:mm:ss'), date + ' 00:00:00');
+        assert.equal(entered.format('YYYY-MM-DD HH:mm:ss'), date + ' 00:00:00');
+    }
+});
+
+test('date-time editing preserves hours, minutes, seconds and milliseconds', () => {
+    const {view} = field();
+    let sent;
+    view.requester.notifyChange = value => sent = value;
+    view.handleChange(moment('2026-07-15T23:45:12.345'));
+    assert.equal(moment(view.state.value).format('YYYY-MM-DD HH:mm:ss.SSS'), '2026-07-15 23:45:12.345');
+    assert.equal(new Date(sent).toISOString(), '2026-07-15T23:45:12.345Z');
+    view.refresh(sent);
+    assert.equal(moment(view.state.value).format('YYYY-MM-DD HH:mm:ss.SSS'), '2026-07-15 23:45:12.345');
+});
+
+test('week selection preserves the previous wire value and displays the selected local week', () => {
+    const {view} = field();
+    view.state.views = ['Week'];
+    let sent;
+    view.requester.notifyChange = value => sent = value;
+    view.handleChange(moment('2022-10-12').locale('en'));
+    assert.equal(moment(view.state.value).format('YYYY-MM-DD HH:mm'), '2022-10-09 00:00');
+    assert.equal(sent, legacyValue(moment('2022-10-12').locale('en'), true));
+    view.refresh(sent);
+    assert.equal(moment(view.state.value).format('YYYY-MM-DD HH:mm'), '2022-10-09 00:00');
+});
+
+test('invalid input is ignored and clearing or defining an empty date still works', () => {
+    const {view} = field();
+    const sent = [];
+    view.requester.notifyChange = value => sent.push(value);
+    view.handleChange(moment.invalid());
+    assert.equal(sent.length, 0);
+    view.handleChange(null);
+    assert.equal(sent.at(-1), null);
+    assert.equal(view.state.value, null);
+    assert.equal(view.state.empty, true);
+    view.refresh(null);
+    assert.equal(view.state.value, null);
+    view.handleAllowEmpty({target: {checked: false}});
+    assert.equal(view.state.empty, false);
+    assert.equal(sent.at(-1), view.state.value.getTime());
+    view.handleAllowEmpty({target: {checked: true}});
+    assert.equal(sent.at(-1), null);
+    assert.equal(view.state.empty, true);
+});
+
+test('server updates different from the last edit are applied, including after clearing', () => {
+    const {view} = field();
+    let sent;
+    view.requester.notifyChange = value => sent = value;
+    view.handleChange(moment('2020-10-10T11:01:00'));
+    const previous = sent;
+    view.refresh(Date.parse('2022-06-15T12:30:00Z'));
+    assert.equal(moment(view.state.value).format('YYYY-MM-DD HH:mm'), '2022-06-15 12:30');
+    view.refresh(previous);
+    assert.equal(moment(view.state.value).format('YYYY-MM-DD HH:mm'), '2020-10-10 11:01');
+    view.handleChange(null);
+    view.refresh(Date.parse('2022-06-15T12:30:00Z'));
+    assert.equal(moment(view.state.value).format('YYYY-MM-DD HH:mm'), '2022-06-15 12:30');
+});
+
+test('Enter keeps the previous server date even though the displayed state is now local', () => {
+    const {view} = field();
+    view.requester.notifyChange = () => {};
+    let event;
+    view.requester.notifyKeyPress = value => event = value;
+    const entered = moment('2020-10-10T11:01:00');
+    view.handleChange(entered);
+    view.handleKeyDown({key: 'Enter'});
+    assert.equal(event.value.getTime(), legacyValue(entered));
+    view.refresh(legacyValue(entered));
+    view.handleKeyDown({key: 'Enter'});
+    const utc = new Date(legacyValue(entered));
+    const previousRefresh = new Date(utc.getUTCFullYear(), utc.getUTCMonth(), utc.getUTCDate(),
+        utc.getUTCHours(), utc.getUTCMinutes(), utc.getUTCSeconds(), utc.getUTCMilliseconds());
+    assert.equal(event.value.getTime(), previousRefresh.getTime());
+    view.handleChange(null);
+    view.handleKeyDown({key: 'Enter'});
+    assert.equal(event.value, null);
+    view.refresh(Date.parse('2022-06-15T12:30:00Z'));
+    view.handleKeyDown({key: 'Enter'});
+    assert.equal(event.value.getTime(), view.state.value.getTime());
 });
 
 test('a remaining error is shown on leaving and hidden on resuming editing', () => {

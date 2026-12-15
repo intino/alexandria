@@ -27,5 +27,9 @@ public class DateExamplesMold extends AbstractDateExamplesMold<AlexandriaUiBox> 
             Instant value = e.value();
             notifyUser(value != null ? Formatter.format(Date.from(value)) : "Not defined", UserMessage.Type.Info);
         });
+        date4.onChange(e -> {
+            Instant value = e.value();
+            notifyUser(value != null ? Formatter.format(Date.from(value)) : "Not defined", UserMessage.Type.Info);
+        });
     }
 }
