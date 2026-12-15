@@ -141,12 +141,15 @@ class DateEditable extends AbstractDateEditable {
 
 	handleChange(moment) {
 		if (moment != null && !moment.isValid()) return;
-		this._notifyChange(moment != null ? this.noZoneDate(moment) : null);
+		this._notifyChange(moment != null ? this.noZoneDate(moment) : null, moment != null ? moment.toDate() : null);
 	};
 
     handleKeyDown = (event) => {
         if (event.key !== "Enter" || this.state.readonly) return;
-        window.setTimeout(() => this.requester.notifyKeyPress({ keyCode: event.key, value: this.state.value }), 0);
+        window.setTimeout(() => this.requester.notifyKeyPress({
+            keyCode: event.key,
+            value: this.keyPressValue !== undefined ? this.keyPressValue : this.state.value
+        }), 0);
     };
 
     render() {
@@ -259,9 +262,13 @@ class DateEditable extends AbstractDateEditable {
 	};
 
 	refresh = (value) => {
-	    const _date = new Date(value);
-		const _utcDate = new Date(_date.getUTCFullYear(), _date.getUTCMonth(), _date.getUTCDate(), _date.getUTCHours(), _date.getUTCMinutes(), _date.getUTCSeconds(), _date.getUTCMilliseconds())
-		const date = value != null ? _utcDate : null;
+		const utcDate = new Date(value);
+		this.keyPressValue = value != null ? new Date(utcDate.getUTCFullYear(), utcDate.getUTCMonth(), utcDate.getUTCDate(),
+			utcDate.getUTCHours(), utcDate.getUTCMinutes(), utcDate.getUTCSeconds(), utcDate.getUTCMilliseconds()) : null;
+		// Keep the local edit when the server echoes its serialized value.
+		if (value != null && value === this.lastNotifiedValue) return;
+		this.lastNotifiedValue = undefined;
+		const date = value != null ? moment(moment.utc(value).toArray()).toDate() : null;
         this.setState({ value: date, empty: date === null });
 	};
 
@@ -294,10 +301,13 @@ class DateEditable extends AbstractDateEditable {
 		this._notifyChange(checked ? null : new Date());
 	};
 
-	_notifyChange = (date) => {
+	_notifyChange = (date, localDate = date) => {
 	    const newValue = this._normalize(date);
-		this.requester.notifyChange(newValue != null ? newValue.getTime() : null);
-		this.setState({ value: newValue != null ? newValue : null, empty: newValue === null || newValue === ""});
+		const localValue = this._normalize(localDate);
+		this.keyPressValue = newValue;
+		this.lastNotifiedValue = newValue != null ? newValue.getTime() : null;
+		this.requester.notifyChange(this.lastNotifiedValue);
+		this.setState({ value: localValue != null ? localValue : null, empty: localValue === null || localValue === ""});
 	};
 
 	_normalize = (date) => {
