@@ -393,6 +393,7 @@ class Grid extends AbstractGrid {
         this.pendingRows = [];
         this.handleWindowResize = this.resize.bind(this);
         this.gridViewportContainerRef = React.createRef();
+        this.observedViewportContainer = null;
         this.activeColumnResizeHandle = null;
         this.rowTooltipTimer = null;
         this.rowTooltipCloseTimer = null;
@@ -438,6 +439,7 @@ class Grid extends AbstractGrid {
     };
 
     componentDidUpdate() {
+        this.observeViewportContainer();
         if (this.measures != null && !this.measures.fontsFromTable && this.gridFonts().fromTable) this.forceUpdate();
         window.clearTimeout(this.restoreScrollTimer);
         this.restoreScrollTimer = window.setTimeout(() => this.restoreHorizontalScroll(), 10);
@@ -601,9 +603,12 @@ class Grid extends AbstractGrid {
 
     observeViewportContainer = () => {
         const container = this.gridViewportContainerRef.current;
+        if (container === this.observedViewportContainer) return;
+        this.observedViewportContainer = container;
+        if (this.viewportResizeObserver != null) this.viewportResizeObserver.disconnect();
         if (container == null) return;
-        if (this.viewportResizeObserver == null && typeof ResizeObserver !== "undefined") {
-            this.viewportResizeObserver = new ResizeObserver(() => this.updateViewportSize());
+        if (typeof ResizeObserver !== "undefined") {
+            if (this.viewportResizeObserver == null) this.viewportResizeObserver = new ResizeObserver(() => this.updateViewportSize());
             this.viewportResizeObserver.observe(container);
         }
         this.updateViewportSize();
@@ -1351,7 +1356,7 @@ class Grid extends AbstractGrid {
         const formattedValue = this._formatNumericValue(value, column, numericColumnInfo);
         if (type === "Icon") return (<Icon icon={value} color={color}/>);
         else if (type === "MaterialIcon") return (<MaterialIcon icon={value} color={color}/>);
-        else if (type === "Link" && data.row.selectable) return (<OverflowTooltip title={value}><Link className={classNames(classes.link, pill)} style={{display: "block", ...style, ...truncationStyle}} component="button" onClick={this.handleCellClick.bind(this, column, data)}>{value}</Link></OverflowTooltip>);
+        else if (type === "Link" && data.row.selectable) return (<OverflowTooltip title={value}><Link className={classNames(classes.link, pill)} style={{display: "inline-block", verticalAlign: "top", ...style, ...truncationStyle}} component="button" onClick={this.handleCellClick.bind(this, column, data)}>{value}</Link></OverflowTooltip>);
         else if (this._isRightAlignedColumn(column, numericColumnInfo)) return (<OverflowTooltip title={formattedValue}><div className={pill} style={{textAlign:'right',marginLeft:'auto',...style,...truncationStyle}}>{formattedValue}</div></OverflowTooltip>);
         return (<OverflowTooltip title={value}><div className={pill} style={{...style,...truncationStyle}}>{value}</div></OverflowTooltip>);
     };
@@ -1513,13 +1518,7 @@ class Grid extends AbstractGrid {
         if (sourceColumn == null) return;
         const dataValue = data[sourceColumn.name];
         if (gridColumn.type === "Link") {
-            const values = this.cellValues(data, sourceColumn.name);
-            if (values != null) {
-                e.stopPropagation();
-                if (values.length > 0) this.openValues(sourceColumn.name + ":" + this.rowIndex(dataValue));
-                return;
-            }
-            this.handleCellClick(sourceColumn, {row: data, value: dataValue}, e);
+            this.requester.cellClick({ column: null, columnIndex: -1, row: this.rowValue(dataValue), rowIndex: rowIndex });
             return;
         }
         const value = this.rowValue(dataValue);
