@@ -69,6 +69,22 @@ class File extends AbstractFile {
 		}
 	};
 
+	componentDidMount() {
+		this.mounted = true;
+		super.componentDidMount();
+		this._loadData();
+	}
+
+	componentDidUpdate() {
+		this._loadData();
+	}
+
+	componentWillUnmount() {
+		this.mounted = false;
+		try { this._cancelDataRequest(); }
+		finally { super.componentWillUnmount(); }
+	}
+
 	render() {
 		if (!this.state.visible) return (<React.Fragment/>);
 
@@ -160,7 +176,7 @@ class File extends AbstractFile {
 				</div>
 			);
 		}
-		return (<div style={{width:'100%',height:'100%'}} ref={this.container}>...{this._loadData()}</div>);
+		return (<div style={{width:'100%',height:'100%'}} ref={this.container}>...</div>);
 	};
 
 	_isRecognizedFormat = () => {
@@ -193,16 +209,43 @@ class File extends AbstractFile {
 		return ".bin";
 	};
 
+	_cancelDataRequest = () => {
+		const request = this.dataRequest;
+		this.dataRequest = null;
+		this.dataRequestUrl = null;
+		if (request == null) return;
+		request.onreadystatechange = request.onerror = request.onabort = request.ontimeout = null;
+		request.abort();
+	};
+
 	_loadData = () => {
 		const file = this._fileUrl();
-		if (file === undefined) return;
-		var request = this._createHttpRequest();
-		request.open("GET", file, true);
-		request.send(null);
-		const fileWidget = this;
-		request.onreadystatechange = function() {
-			if (request.readyState == 4) fileWidget.setState({data: request.responseText});
+		if (!this.mounted || !this.state.visible || !this._isXml() || file === undefined) {
+			this._cancelDataRequest();
+			return;
+		}
+		if (this.dataRequest != null && this.dataRequestUrl === file) return;
+		this._cancelDataRequest();
+		if (this.state.data != null) return;
+		const request = this._createHttpRequest();
+		this.dataRequest = request;
+		this.dataRequestUrl = file;
+		const finish = (loaded) => {
+			if (!this.mounted || this.dataRequest !== request) return;
+			this.dataRequest = null;
+			this.dataRequestUrl = null;
+			request.onreadystatechange = request.onerror = request.onabort = request.ontimeout = null;
+			if (loaded && request.status >= 200 && request.status < 300) this.setState({data: request.responseText});
 		};
+		request.onreadystatechange = () => { if (request.readyState === 4) finish(true); };
+		request.onerror = request.onabort = request.ontimeout = () => finish(false);
+		try {
+			request.open("GET", file, true);
+			request.send(null);
+		} catch (error) {
+			this._cancelDataRequest();
+			throw error;
+		}
 	};
 
 	style() {
@@ -214,6 +257,7 @@ class File extends AbstractFile {
 	};
 
 	refresh = (info) => {
+		this._cancelDataRequest();
 		this.setState({ "value" : info.value, "filename": info.filename, "mimeType": info.mimeType, data: null });
 	};
 

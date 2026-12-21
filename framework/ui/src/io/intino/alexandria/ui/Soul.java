@@ -4,6 +4,7 @@ import io.intino.alexandria.ui.displays.Desktop;
 import io.intino.alexandria.ui.displays.Display;
 import io.intino.alexandria.ui.displays.DisplayRepository;
 import io.intino.alexandria.ui.displays.components.Layer;
+import io.intino.alexandria.ui.services.push.UIClient;
 import io.intino.alexandria.ui.services.push.UISession;
 import io.intino.alexandria.ui.services.push.User;
 
@@ -23,18 +24,24 @@ public abstract class Soul implements DisplayRepository {
     private final List<Layer<?, ?>> layers = new ArrayList<>();
     private Consumer<String> redirectListener = null;
     protected final UISession session;
+    private final UIClient<?> client;
     protected User user;
 
     private static final char KEY_SEPARATOR = '\u0000';
 
-    public Soul(UISession session) {
+    public Soul(UISession session, UIClient<?> client) {
         this.session = session;
+        this.client = client;
     }
 
     public abstract void personify();
 
     public UISession session() {
         return session;
+    }
+
+    public UIClient<?> client() {
+        return client;
     }
 
     public User user() {

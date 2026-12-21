@@ -269,3 +269,240 @@ test('base display cancels pending messages, closes loading snack and detaches n
     assert.equal(closed, 'loading');
     assert.equal(detached, true);
 });
+
+test('Collabora keeps one frame across refreshes and removes it on hide and close without launch timers', () => {
+    const env = browser();
+    let submissions = 0;
+    env.document.createElement = () => ({setAttribute() {}, remove() {
+        if (this.parentNode) {
+            this.parentNode.children.splice(this.parentNode.children.indexOf(this), 1);
+            this.parentNode = null;
+        }
+    }});
+    const Editor = load('displays/components/DocumentEditorCollabora.js', 'DocumentEditorCollabora', {
+        AbstractDocumentEditorCollabora: Base, DocumentEditorCollaboraNotifier: class {}, DocumentEditorCollaboraRequester: class {}, ...env
+    });
+    for (let cycle = 0; cycle < 20; cycle++) {
+        const view = new Editor({id: 'editor'});
+        view.state.visible = true;
+        const info = {editorUrl: '/editor', documentUrl: '/document', accessToken: 'token'};
+        view.refresh(info);
+        const holder = {children: [], appendChild(frame) {this.children.push(frame); frame.parentNode = this;}};
+        view.frameHolder.current = holder;
+        view.form.current = {submit() {submissions++;}};
+        view.render();
+        assert.equal(holder.children.length, 0, 'render has no side effects');
+        view.componentDidMount();
+        const firstFrame = holder.children[0], before = submissions;
+        for (let refresh = 0; refresh < 20; refresh++) {
+            view.refresh(info);
+            view.render();
+            view.componentDidUpdate();
+            assert.equal(holder.children.length, 1);
+            assert.equal(holder.children[0], firstFrame, 'unchanged document keeps the editor and unsaved content');
+        }
+        assert.equal(submissions, before);
+        view.refresh({...info, documentUrl: '/another-document'});
+        view.componentDidUpdate();
+        assert.equal(holder.children.length, 1);
+        assert.equal(firstFrame.parentNode, null);
+        assert.notEqual(holder.children[0], firstFrame);
+        view.state.visible = false;
+        view.componentDidUpdate();
+        assert.equal(holder.children.length, 0);
+        view.state.visible = true;
+        view.componentDidUpdate();
+        assert.equal(holder.children.length, 1);
+        view.componentWillUnmount();
+        view.componentDidUpdate();
+        assert.equal(holder.children.length, 0);
+        assert.equal(view.editorFrame, null);
+        assert.equal(env.timers.size, 0);
+        assert.equal(view.detached, true);
+    }
+});
+
+test('HTML callbacks release closed owners in either order and restore existing globals', () => {
+    const env = browser(), calls = [];
+    const {Viewer, registry} = load('displays/components/HtmlViewer.js', '({Viewer: HtmlViewer, registry: operationCallbacks})', {
+        AbstractHtmlViewer: Base, HtmlViewerNotifier: class {},
+        HtmlViewerRequester: class {constructor(view) {this.view = view;} execute() {calls.push(this.view.props.id);}}, ...env
+    });
+    const original = () => {};
+    env.window.sharedOperation = original;
+    for (let cycle = 0; cycle < 20; cycle++) {
+        const first = new Viewer({id: 'first'}), second = new Viewer({id: 'second'});
+        first.refreshOperations(['sharedOperation', 'firstOnly']);
+        second.refreshOperations(['sharedOperation']);
+        first.componentDidMount();
+        const handler = env.window.sharedOperation;
+        for (let i = 0; i < 20; i++) first.componentDidUpdate();
+        assert.equal(env.window.sharedOperation, handler);
+        second.componentDidMount();
+        env.window.sharedOperation();
+        assert.equal(calls.at(-1), 'second');
+        if (cycle % 2 === 0) {
+            second.componentWillUnmount();
+            env.window.sharedOperation();
+            assert.equal(calls.at(-1), 'first');
+            first.componentWillUnmount();
+        } else {
+            first.componentWillUnmount();
+            env.window.sharedOperation();
+            assert.equal(calls.at(-1), 'second');
+            second.componentWillUnmount();
+        }
+        assert.equal(env.window.sharedOperation, original);
+        assert.equal(Object.hasOwn(env.window, 'firstOnly'), false);
+        assert.equal(first.operationHandlers.size + second.operationHandlers.size, 0);
+        assert.equal(registry.size, 0);
+        assert.equal(first.detached && second.detached, true);
+        assert.equal(env.timers.size, 0);
+    }
+    const view = new Viewer({});
+    view.refreshOperations(['removed', 'external']);
+    view.componentDidMount();
+    const external = () => {};
+    env.window.external = external;
+    view.refreshOperations(['external']);
+    view.componentDidUpdate();
+    assert.equal(Object.hasOwn(env.window, 'removed'), false);
+    view.componentWillUnmount();
+    assert.equal(env.window.external, external, 'does not delete another owner outside the viewer');
+    assert.equal(registry.size, 0);
+});
+
+test('HTML content effect replaces content once per change and clears it on close with no delayed tasks', () => {
+    const env = browser();
+    let effect, cleanup, dependencies, writes = 0;
+    const node = {content: '', set innerHTML(value) {this.content = value;},
+        appendChild(fragment) {this.content += fragment; writes++;}};
+    const ref = {current: node};
+    env.document.createRange = () => ({createContextualFragment: html => html});
+    const Inner = load('displays/components/HtmlViewer.js', 'HtmlViewerInnerHTML', {
+        AbstractHtmlViewer: Base, ...env, useRef: () => ref,
+        useEffect(fn, deps) {
+            if (dependencies && dependencies[0] === deps[0]) return;
+            dependencies = deps;
+            effect = fn;
+        }
+    });
+    function commit() {
+        if (!effect) return;
+        if (cleanup) cleanup();
+        cleanup = effect();
+        effect = null;
+    }
+    for (let cycle = 0; cycle < 20; cycle++) {
+        dependencies = null;
+        ref.current = node;
+        Inner({id: 'html', html: '<div>document</div>'});
+        assert.equal(node.content, '');
+        commit();
+        const before = writes;
+        for (let i = 0; i < 20; i++) {Inner({id: 'html', html: '<div>document</div>'}); commit();}
+        assert.equal(writes, before);
+        Inner({id: 'html', html: '<div>new document</div>'});
+        commit();
+        assert.equal(node.content, '<div>new document</div>');
+        ref.current = null;
+        cleanup();
+        cleanup = null;
+        assert.equal(node.content, '');
+        assert.equal(env.timers.size, 0);
+    }
+});
+
+function xmlViewer(env) {
+    const requests = [];
+    const Viewer = load('displays/components/File.js', 'File', {
+        AbstractFile: Base, FileNotifier: class {}, FileRequester: class {}, ...env
+    });
+    const view = new Viewer({value: '/document.xml', mimeType: 'application/xml', classes: {}});
+    view.state.visible = true;
+    view.translate = text => text;
+    view._createHttpRequest = () => {
+        const request = {status: 200, readyState: 1, open() {}, send() {this.pending = true;},
+            abort() {this.pending = false; this.aborted = true;},
+            complete(text) {this.pending = false; this.responseText = text; this.readyState = 4; this.onreadystatechange?.();}};
+        requests.push(request);
+        return request;
+    };
+    return {view, requests};
+}
+
+test('XML refresh cancels the previous request, ignores late responses and closes without pending work', () => {
+    const env = browser();
+    for (let cycle = 0; cycle < 20; cycle++) {
+        const {view, requests} = xmlViewer(env);
+        view._renderXml();
+        assert.equal(requests.length, 0, 'render does not start requests');
+        view.componentDidMount();
+        for (let i = 0; i < 20; i++) {view._renderXml(); view.componentDidUpdate();}
+        assert.equal(requests.length, 1);
+        for (let i = 0; i < 20; i++) {
+            const previous = requests.at(-1), late = previous.onreadystatechange;
+            view.refresh({value: '/document-' + i + '.xml', mimeType: 'application/xml'});
+            view.componentDidUpdate();
+            assert.equal(previous.aborted, true);
+            assert.equal(previous.onreadystatechange, null);
+            previous.responseText = 'stale'; previous.readyState = 4;
+            late();
+            assert.equal(view.state.data, null);
+            assert.equal(requests.filter(r => r.pending).length, 1);
+        }
+        const request = requests.at(-1), late = request.onreadystatechange;
+        view.componentWillUnmount();
+        request.readyState = 4; request.responseText = 'closed';
+        late();
+        view.componentDidUpdate();
+        assert.equal(view.state.data, null);
+        assert.equal(requests.filter(r => r.pending).length, 0);
+        assert.equal(view.dataRequest, null);
+        assert.equal(request.onreadystatechange, null);
+        assert.equal(request.onerror, null);
+        assert.equal(request.onabort, null);
+        assert.equal(request.ontimeout, null);
+        assert.equal(view.detached, true);
+        assert.equal(env.timers.size, 0);
+    }
+});
+
+test('XML completion releases handlers and hiding or changing format cancels pending requests', () => {
+    const env = browser();
+    const {view, requests} = xmlViewer(env);
+    view.componentDidMount();
+    requests[0].complete('<document/>');
+    assert.equal(view.state.data, '<document/>');
+    assert.equal(view.dataRequest, null);
+    assert.equal(requests[0].onreadystatechange, null);
+    view.componentDidUpdate();
+    assert.equal(requests.length, 1);
+    view.refresh({value: '/another.xml', mimeType: 'application/xml'});
+    view.componentDidUpdate();
+    view.state.visible = false;
+    view.componentDidUpdate();
+    assert.equal(requests.at(-1).aborted, true);
+    view.state.visible = true;
+    view.componentDidUpdate();
+    const pending = requests.at(-1);
+    view.refresh({value: '/document.pdf', mimeType: 'application/pdf'});
+    view.componentDidUpdate();
+    assert.equal(pending.aborted, true);
+    assert.equal(requests.filter(r => r.pending).length, 0);
+    view.componentWillUnmount();
+});
+
+test('XML network failures release references and handlers without updating a closed viewer', () => {
+    for (const event of ['onerror', 'onabort', 'ontimeout']) {
+        const {view, requests} = xmlViewer(browser());
+        view.componentDidMount();
+        const request = requests[0];
+        request.pending = false;
+        request[event]();
+        assert.equal(view.dataRequest, null);
+        for (const handler of ['onreadystatechange', 'onerror', 'onabort', 'ontimeout']) assert.equal(request[handler], null);
+        assert.equal(view.state.data, null);
+        view.componentWillUnmount();
+    }
+});

@@ -1,4 +1,4 @@
-import React, {useRef} from "react";
+import React, {useEffect, useRef} from "react";
 import {withStyles} from 'alexandria-ui-elements/src/util/muiStylesCompat';
 import AbstractHtmlViewer from "../../../gen/displays/components/AbstractHtmlViewer";
 import HtmlViewerNotifier from "../../../gen/displays/notifiers/HtmlViewerNotifier";
@@ -9,16 +9,20 @@ import Theme from 'app-elements/gen/Theme';
 
 const styles = theme => ({});
 
+// Keep only live owners when multiple viewers expose the same operation.
+const operationCallbacks = new Map();
+
 function HtmlViewerInnerHTML(props) {
   const { id, html } = props
   const divRef = useRef(null)
 
-  const refreshContent = () => {
+  useEffect(() => {
+    const node = divRef.current;
     const parsedHTML = document.createRange().createContextualFragment(html);
-    divRef.current.innerHTML = "";
-    divRef.current.appendChild(parsedHTML);
-  }
-  window.setTimeout(() => refreshContent(), 100);
+    node.innerHTML = "";
+    node.appendChild(parsedHTML);
+    return () => { node.innerHTML = ""; };
+  }, [html]);
 
   return (
     <div id={id} ref={divRef}></div>
@@ -29,6 +33,7 @@ class HtmlViewer extends AbstractHtmlViewer {
 
 	constructor(props) {
 		super(props);
+		this.operationHandlers = new Map();
 		this.notifier = new HtmlViewerNotifier(this);
 		this.requester = new HtmlViewerRequester(this);
 		this.state = {
@@ -38,8 +43,21 @@ class HtmlViewer extends AbstractHtmlViewer {
 		}
 	};
 
+	componentDidMount() {
+		super.componentDidMount();
+		this.refreshEvents();
+	}
+
+	componentDidUpdate() {
+		this.refreshEvents();
+	}
+
+	componentWillUnmount() {
+		try { this.clearEvents(); }
+		finally { super.componentWillUnmount(); }
+	}
+
 	render() {
-	    this.refreshEvents();
 	    if (this.state.content === "") return (<React.Fragment/>);
 	    return (<HtmlViewerInnerHTML id={this.props.id + "-html"} html={this.content()} />);
 	};
@@ -53,8 +71,38 @@ class HtmlViewer extends AbstractHtmlViewer {
 	};
 
 	refreshEvents = () => {
-	    const operations = this.state.operations;
-	    for (var i=0; i<operations.length; i++) window[operations[i]] = this.execute.bind(this, operations[i]);
+	    const operations = new Set(this.state.visible === false ? [] : this.state.operations);
+	    for (const operation of this.operationHandlers.keys()) {
+	        if (!operations.has(operation)) this.removeEvent(operation);
+	    }
+	    for (const operation of operations) {
+	        if (this.operationHandlers.has(operation)) continue;
+	        if (!operationCallbacks.has(operation)) operationCallbacks.set(operation, {
+	            previous: window[operation], own: Object.prototype.hasOwnProperty.call(window, operation), owners: new Map()
+	        });
+	        const handler = this.execute.bind(this, operation);
+	        this.operationHandlers.set(operation, handler);
+	        operationCallbacks.get(operation).owners.set(this, handler);
+	        window[operation] = handler;
+	    }
+    };
+
+    removeEvent = (operation) => {
+        const entry = operationCallbacks.get(operation);
+        const handler = this.operationHandlers.get(operation);
+        this.operationHandlers.delete(operation);
+        if (entry == null) return;
+        entry.owners.delete(this);
+        if (window[operation] === handler) {
+            if (entry.owners.size > 0) window[operation] = Array.from(entry.owners.values()).pop();
+            else if (entry.own) window[operation] = entry.previous;
+            else delete window[operation];
+        }
+        if (entry.owners.size === 0) operationCallbacks.delete(operation);
+    };
+
+    clearEvents = () => {
+        for (const operation of this.operationHandlers.keys()) this.removeEvent(operation);
     };
 
     execute = (operation, parameters, ...remaining) => {

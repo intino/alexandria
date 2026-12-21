@@ -1,6 +1,6 @@
 dsl Legio
 
-Artifact("io.intino.alexandria", "7.6.5") ui-framework-elements
+Artifact("io.intino.alexandria", "7.7.0") ui-framework-elements
 
 	WebImports
 		WebComponent("@emotion/react", "^11.14.0")

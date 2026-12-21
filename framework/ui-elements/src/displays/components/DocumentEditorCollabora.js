@@ -12,6 +12,8 @@ class DocumentEditorCollabora extends AbstractDocumentEditorCollabora {
 
 	constructor(props) {
 		super(props);
+		this.frameHolder = React.createRef();
+		this.form = React.createRef();
 		this.notifier = new DocumentEditorCollaboraNotifier(this);
 		this.requester = new DocumentEditorCollaboraRequester(this);
 		this.state = {
@@ -20,6 +22,29 @@ class DocumentEditorCollabora extends AbstractDocumentEditorCollabora {
 			accessToken : this.props.accessToken,
 			documentUrl : null
 		};
+	};
+
+	componentDidMount() {
+		this.mounted = true;
+		super.componentDidMount();
+		this._launchEditor();
+	}
+
+	componentDidUpdate() {
+		this._launchEditor();
+	}
+
+	componentWillUnmount() {
+		this.mounted = false;
+		try { this._clearEditor(); }
+		finally { super.componentWillUnmount(); }
+	}
+
+	_clearEditor = () => {
+		const frame = this.editorFrame;
+		this.editorFrame = null;
+		this.editorKey = null;
+		if (frame != null) frame.remove();
 	};
 
 	render() {
@@ -31,16 +56,14 @@ class DocumentEditorCollabora extends AbstractDocumentEditorCollabora {
 		const accessToken = this.state.accessToken;
 		const holderId = this.props.id + "_holder";
 		const action = this.state.editorUrl + "?WOPISrc=" + this.state.documentUrl + "&lang=es";
-		if (this.launchTimer != null) window.clearTimeout(this.launchTimer);
-		this.launchTimer = window.setTimeout(() => this._launchEditor(), 5);
 	    return (
 	        <div layout="vertical flex" style={{width:'100%',height:'100%'}}>
-                <form id={formId} name={formId} target={frameId} action={action} method="post">
+                <form ref={this.form} id={formId} name={formId} target={frameId} action={action} method="post">
                     <input name="access_token" value={accessToken} type="hidden" />
                     <input name="access_token_ttl" value={this.timeoutMillis()} type="hidden" />
                     <input name="ui_defaults" value="UIMode=compact;TextSidebar=false;TextRuler=false;TextStatusbar=false;" type="hidden"/>
                 </form>
-                <span id={holderId}></span>
+                <span ref={this.frameHolder} id={holderId}></span>
 	        </div>
 	    );
 	};
@@ -55,9 +78,18 @@ class DocumentEditorCollabora extends AbstractDocumentEditorCollabora {
 	};
 
 	_launchEditor = () => {
-        var frameHolder = document.getElementById(this.props.id + '_holder');
-        var editorFrame = document.createElement('iframe');
-        if (frameHolder == null || editorFrame == null) return;
+        const frameHolder = this.frameHolder.current;
+        const form = this.form.current;
+        if (!this.mounted || !this.state.visible || this.state.editorUrl == null || this.state.documentUrl == null || frameHolder == null || form == null) {
+            this._clearEditor();
+            return;
+        }
+        const key = JSON.stringify([this.state.editorUrl, this.state.documentUrl, this.state.accessToken]);
+        if (this.editorKey === key && this.editorFrame != null && this.editorFrame.parentNode === frameHolder) return;
+        this._clearEditor();
+        const editorFrame = document.createElement('iframe');
+        this.editorFrame = editorFrame;
+        this.editorKey = key;
         editorFrame.name = this.props.id + '_frame';
         editorFrame.id = this.props.id + '_frame';
         editorFrame.title = this.state.documentUrl;
@@ -65,7 +97,7 @@ class DocumentEditorCollabora extends AbstractDocumentEditorCollabora {
         editorFrame.setAttribute('sandbox', 'allow-scripts allow-same-origin allow-forms allow-popups allow-top-navigation allow-popups-to-escape-sandbox');
         editorFrame.setAttribute('style', "width:100%;height:100%;border:0");
         frameHolder.appendChild(editorFrame);
-        document.getElementById(this.props.id + '_form').submit();
+        form.submit();
 	};
 
 }

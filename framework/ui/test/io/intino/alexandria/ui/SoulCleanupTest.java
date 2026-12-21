@@ -7,7 +7,7 @@ import io.intino.alexandria.ui.displays.components.Layer;
 public class SoulCleanupTest {
     public static void main(String[] args) throws Exception {
         for (int cycle = 0; cycle < 20; cycle++) {
-            Soul soul = new Soul(null) { public void personify() {} };
+            Soul soul = new Soul(null, null) { public void personify() {} };
             int[] registrations = {0}, redirects = {0};
             soul.addRegisterDisplayListener(view -> registrations[0]++);
             soul.onRedirect(url -> redirects[0]++);
