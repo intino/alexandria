@@ -279,18 +279,18 @@ public class TimeScaleHandler {
 
 	private void notifyRangeChange(TimeRange timeRange) {
 		this.timeRange = timeRange;
-		onRangeChangedListeners.parallelStream().forEach(c -> c.accept(timeRange));
+		onRangeChangedListeners.forEach(c -> c.accept(timeRange));
 	}
 
 	private void notifyNotValidRange(TimeRange timeRange) {
 		this.timeRange = timeRange;
-		onNotValidRangeListeners.parallelStream().forEach(c -> c.accept(timeRange));
+		onNotValidRangeListeners.forEach(c -> c.accept(timeRange));
 	}
 
 	private void notifyScaleChange(TimeRange timeRange) {
 		this.timeRange = timeRange;
 		this.currentScale = timeRange.scale();
-		onScaleChangedListeners.parallelStream().forEach(c -> c.accept(timeRange));
+		onScaleChangedListeners.forEach(c -> c.accept(timeRange));
 		resetLoadedPoints();
 	}
 

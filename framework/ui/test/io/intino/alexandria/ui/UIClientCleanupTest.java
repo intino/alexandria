@@ -19,7 +19,7 @@ public class UIClientCleanupTest {
         });
         UIClient client = new UIClient(socket);
         try {
-            client.soul(new Soul(null) {
+            client.soul(new Soul(null, null) {
                 public void personify() {}
                 @Override public void destroy() { throw new IllegalStateException("Expected custom Soul failure"); }
             });
