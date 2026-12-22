@@ -45,13 +45,30 @@ final class ClientErrorEndpoint {
         int status = accept(sender, lines[0]);
         if (status == 200) {
             for (int i = 1; i < lines.length; i++)
-                Logger.error("[client-error] actor=" + sender + " batch=" + lines[0] + " record=" + lines[i].replace('\t', ' '));
+                Logger.error("[client-error] actor=" + sender + " batch=" + lines[0] + " record=" + logRecord(lines[i]));
         }
         ctx.status(status == 200 ? 204 : status);
     }
 
     static boolean validRecord(String record) {
-        return record.matches("(Error|TypeError|ReferenceError|SyntaxError|RangeError|URIError|EvalError|AggregateError)\\t[1-9][0-9]{0,6}\\t[0-9]{13}\\t([A-Za-z0-9_.-]{1,100}\\.m?js:[0-9]{1,7}:[0-9]{1,7}(,[A-Za-z0-9_.-]{1,100}\\.m?js:[0-9]{1,7}:[0-9]{1,7}){0,7})?");
+        String[] parts = record.split("\t", -1);
+        if (parts.length != 4 && parts.length != 5) return false;
+        String metadata = String.join("\t", parts[0], parts[1], parts[2], parts[3]);
+        if (!metadata.matches("(Error|TypeError|ReferenceError|SyntaxError|RangeError|URIError|EvalError|AggregateError)\\t[1-9][0-9]{0,6}\\t[0-9]{13}\\t([A-Za-z0-9_.-]{1,100}\\.m?js:[0-9]{1,7}:[0-9]{1,7}(,[A-Za-z0-9_.-]{1,100}\\.m?js:[0-9]{1,7}:[0-9]{1,7}){0,7})?")) return false;
+        return parts.length == 4 || (parts[4].getBytes(StandardCharsets.UTF_8).length <= 256 &&
+                parts[4].codePoints().noneMatch(c -> Character.isISOControl(c) || Character.getType(c) == Character.FORMAT || c == 0x2028 || c == 0x2029));
+    }
+
+    static String logRecord(String record) {
+        String[] parts = record.split("\t", -1);
+        String metadata = String.join(" ", parts[0], parts[1], parts[2], parts[3]);
+        if (parts.length == 4) return metadata;
+        String message = parts[4]
+                .replaceAll("(?i)\\b(?:https?|wss?|file)://[^\\s\"'<>]+", "[URL]")
+                .replaceAll("(?i)\\b[A-Z0-9._%+-]+@[A-Z0-9.-]+\\.[A-Z]{2,}\\b", "[EMAIL]")
+                .replaceAll("(?i)\\bBearer\\s+[A-Za-z0-9._~+/=\\-]+", "[REDACTED]")
+                .replaceAll("(?i)\\b(?:password|passwd|authorization|access[_-]?token|refresh[_-]?token|token|session(?:[_-]?id)?|currentSession|secret|cookie)\\b\\s*(?::|=|\\s)\\s*(?:\"[^\"]*\"|'[^']*'|[^\\s,;]+)", "[REDACTED]");
+        return metadata + " message=\"" + message.replace("\\", "\\\\").replace("\"", "\\\"") + "\"";
     }
 
     private synchronized int accept(String sender, String batch) {
