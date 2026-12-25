@@ -158,30 +158,20 @@ const PushService = (function () {
             const payload = pendingMessage.payload;
             const target = targetKey(name, payload);
             normalizePendingIncomingMessage(pendingMessage, now);
-            if (isExpiredPendingIncomingMessage(pendingMessage, now)) return;
+            const expired = isExpiredPendingIncomingMessage(pendingMessage, now);
             if (blockedTargets.has(target)) {
                 remaining.push(pendingMessage);
                 return;
             }
-            if (pendingMessage.nextRetryAt > now) {
+            if (pendingMessage.nextRetryAt > now && !expired) {
                 blockedTargets.add(target);
                 remaining.push(pendingMessage);
                 return;
             }
-            const listeners = callback(name).slice(0);
-            if (listeners.length === 0) {
-                blockedTargets.add(target);
-                deferPendingIncomingMessage(pendingMessage, now);
-                remaining.push(pendingMessage);
-                return;
-            }
-            const handled = dispatchToListeners(listeners, payload);
-            if (!handled) {
-                blockedTargets.add(target);
-                deferPendingIncomingMessage(pendingMessage, now);
-                remaining.push(pendingMessage);
-                return;
-            }
+            if (dispatchToListeners(callback(name).slice(0), payload) || expired) return;
+            blockedTargets.add(target);
+            deferPendingIncomingMessage(pendingMessage, now);
+            remaining.push(pendingMessage);
         });
         service.pendingIncomingMessages = remaining.concat(service.pendingIncomingMessages);
         service.flushingIncomingMessages = false;
@@ -212,7 +202,7 @@ const PushService = (function () {
     }
 
     function isExpiredPendingIncomingMessage(message, now) {
-        return message.attempts > 0 && now - message.queuedAt >= PendingIncomingMessageMaxAge;
+        return now - message.queuedAt >= PendingIncomingMessageMaxAge;
     }
 
     function deferPendingIncomingMessage(message, now) {
@@ -250,10 +240,19 @@ const PushService = (function () {
     function dispatchToListeners(listeners, payload) {
         let handled = false;
         listeners.forEach(function (listener) {
-            const result = listener(payload) === true;
-            if (result) handled = true;
+            try {
+                const result = listener(payload) === true;
+                if (result) handled = true;
+            } catch (error) {
+                handled = true;
+                reportListenerError(error);
+            }
         });
         return handled;
+    }
+
+    function reportListenerError(error) {
+        window.setTimeout(() => { throw error; }, 0);
     }
 
     function sendPendingMessages(service) {
