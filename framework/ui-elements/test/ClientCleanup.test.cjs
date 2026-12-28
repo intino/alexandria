@@ -174,6 +174,56 @@ test('reconnections release old ping timers, including terminal close', () => {
     assert.equal(env.timers.size, 0);
 });
 
+function pushConnection() {
+    const env = browser(), sockets = [], clock = {now: 0}, errors = [];
+    class Socket {
+        constructor() {sockets.push(this);}
+        send() {}
+    }
+    class FakeDate extends Date {
+        static now() {return clock.now;}
+    }
+    const service = load('services/PushService.js', 'PushService', {
+        ...env, WebSocket: Socket, Blob: class {}, Date: FakeDate, ClientErrorService: null, console: {log() {}}
+    });
+    service.openConnection('Default', 'ws://test');
+    return {service, clock, errors,
+        receive: name => sockets[0].onmessage({data: JSON.stringify({n: name, p: {}})}),
+        runTimers() {
+            const pending = [...env.timers.values()];
+            env.timers.clear();
+            pending.forEach(fn => {try {fn();} catch (error) {errors.push(error.message);}});
+        }};
+}
+
+test('an expired push message gets a last delivery attempt and is dropped if nobody handles it', () => {
+    const {service, clock, receive, runTimers} = pushConnection();
+    let deliveries = 0;
+    receive('late');
+    receive('removed');
+    runTimers();
+    assert.equal(service.pendingIncomingMessages.length, 2);
+    clock.now = 3000;
+    service.listen('late', () => ++deliveries > 0);
+    runTimers();
+    assert.equal(deliveries, 1);
+    assert.equal(service.pendingIncomingMessages.length, 0);
+});
+
+test('a failing push listener is reported and does not block later messages', () => {
+    const {service, errors, receive, runTimers} = pushConnection();
+    let deliveries = 0;
+    receive('broken');
+    service.listen('broken', () => {throw new Error('broken listener');});
+    service.listen('healthy', () => ++deliveries > 0);
+    runTimers();
+    receive('healthy');
+    runTimers();
+    runTimers();
+    assert.equal(deliveries, 1);
+    assert.deepEqual(errors, ['broken listener']);
+});
+
 test('closing image removes resize listener and actual push subscriptions', () => {
     const env = browser();
     const service = load('services/PushService.js', 'PushService', {...env, ClientErrorService: null});

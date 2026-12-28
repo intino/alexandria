@@ -1,15 +1,17 @@
 dsl Legio
 
-Artifact("io.intino.alexandria", "3.1.1") http
+Artifact("io.intino.alexandria", "3.2.0") http
 	Imports
 		Compile("io.intino.alexandria", "exceptions", "2.1.2")
 		Compile("io.intino.alexandria", "primitives", "1.1.6")
 		Compile("io.intino.alexandria", "logger", "2.1.0")
-		Compile("io.javalin", "javalin", "7.2.2")
+		Compile("io.javalin", "javalin", "7.3.0")
+			Exclude("org.jetbrains.kotlin", "kotlin-stdlib")
 		Compile("commons-codec", "commons-codec", "1.18.0")
 		Compile("org.bouncycastle", "bcmail-jdk15", "1.46")
 		Compile("org.bouncycastle", "bcprov-jdk15", "1.46")
 		Compile("org.apache.httpcomponents", "httpmime", "4.5.14")
+		Compile("org.jetbrains.kotlin", "kotlin-stdlib", "2.5.0")
 		Compile("eu.medsea.mimeutil", "mime-util", "2.1.3")
 			Exclude("org.slf4j", "slf4j-api")
 			Exclude("org.slf4j", "slf4j-log4j12")
