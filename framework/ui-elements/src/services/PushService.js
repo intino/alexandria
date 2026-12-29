@@ -85,7 +85,9 @@ const PushService = (function () {
             callbacks = {};
         };
 
-        if (this.connections["Default"] == null) this.connections["Default"] = socket;
+        if (this.connections["Default"] == null || this.connections["Default"] === this.connections[name]) {
+            this.connections["Default"] = socket;
+        }
         this.connections[name] = socket;
 
         this.pendingConnections = this.pendingConnections.filter(v => v !== name);
@@ -257,11 +259,17 @@ const PushService = (function () {
     }
 
     function sendPendingMessages(service) {
-        for (let i = 0; i < service.pendingMessages.length; i++) {
-            const pendingMessage = service.pendingMessages[i];
-            service.send(pendingMessage.message, pendingMessage.app);
-        }
+        const pendingMessages = service.pendingMessages;
         service.pendingMessages = [];
+        for (let i = 0; i < pendingMessages.length; i++) {
+            const pendingMessage = pendingMessages[i];
+            try {
+                service.send(pendingMessage.message, pendingMessage.app);
+            } catch (error) {
+                service.pendingMessages = service.pendingMessages.concat(pendingMessages.slice(i));
+                throw error;
+            }
+        }
     }
 
     function ping(socket, service) {
