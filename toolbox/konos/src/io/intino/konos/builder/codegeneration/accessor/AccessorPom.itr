@@ -40,11 +40,7 @@ rule type(pom)
 	</build>
 
 	<repositories>
-		<repository>
-			<id>intino-maven</id>
-			<name>intino-maven-releases</name>
-			<url>https://artifactory.intino.io/artifactory/releases</url>
-		</repository>
+		$repository+resolution...[$NL]
 	</repositories>
 
 	<distributionManagement>
@@ -69,6 +65,14 @@ rule type(repository) and type(Distribution) and trigger(distribution)
 	</repository>
 
 rule trigger(distribution)
+
+rule type(repository, resolution) and trigger(resolution)
+	<repository>
+		<id>$name</id>
+		<url>$url</url>
+	</repository>
+
+rule trigger(resolution)
 
 rule type(GPL) and trigger(license)
 	<license>
