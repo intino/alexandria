@@ -136,7 +136,7 @@ public class AccessorVersionResolutionTest {
 		configuration.releaseDistributionRepository(repository("/distribution", null, null));
 		configuration.snapshotDistributionRepository(repository("/snapshot-distribution", null, null));
 		var repositories = new AccessorVersionResolver(configuration).repositories();
-		assertEquals(base + "/project", repositories.getFirst().url());
+		assertEquals(base + "/project", repositories.get(0).url());
 		assertEquals(base + "/distribution", repositories.get(1).url());
 		assertEquals(base + "/snapshot-distribution", repositories.get(2).url());
 		assertTrue(repositories.stream().anyMatch(repository -> repository.url().endsWith("/release-libraries")));
