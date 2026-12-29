@@ -450,8 +450,10 @@ rule type(component, child) and trigger(references)
 	<<$component+childReferences...[$NL]>>
 
 rule type(component, child, block, conditional) and trigger(conditionalReferences)
+	if ($owner.this.$name == null) $owner.this.$name = <<$ancestorsNotMe...[.].>>$name;
 
 rule type(component, child, block) and trigger(conditionalReferences)
+	if ($owner.this.$name == null) $owner.this.$name = <<$ancestorsNotMe...[.].>>$name;
 	<<$component+conditionalReferences...[$NL]>>
 
 rule type(component, child) and trigger(conditionalReferences)
