@@ -1,6 +1,6 @@
 dsl Legio
 
-Artifact("io.intino.alexandria", "7.8.1") ui-framework-elements
+Artifact("io.intino.alexandria", "7.8.2") ui-framework-elements
 
 	WebImports
 		WebComponent("@emotion/react", "^11.14.0")
@@ -12,7 +12,7 @@ Artifact("io.intino.alexandria", "7.8.1") ui-framework-elements
 		WebComponent("@react-google-maps/api", "^2.20.7")
 		WebComponent("classnames", "^2.2.6")
 		WebComponent("jquery", "^3.4.1")
-		WebComponent("moment", "^2.29.2")
+		WebComponent("moment", "^2.31.0")
 		WebComponent("notistack", "^3.0.2")
 		WebComponent("numeral", "^2.0.6")
 		WebComponent("plotly.js", "^4.1.1")
@@ -30,8 +30,8 @@ Artifact("io.intino.alexandria", "7.8.1") ui-framework-elements
 		WebComponent("history", "^4.10.1")
 		WebComponent("react-image-gallery", "^1.2.7")
 		WebComponent("react-infinite-scroll-component", "^6.1.0")
-		WebComponent("immutable", "^4.1.0")
-		WebComponent("highcharts", "^12.6.0")
+		WebComponent("immutable", "^4.3.9")
+		WebComponent("highcharts", "^12.6.2")
 		WebComponent("highcharts-react-official", "^3.0.0")
 		WebComponent("js-cookie", "^3.0.7")
 
@@ -53,13 +53,17 @@ Artifact("io.intino.alexandria", "7.8.1") ui-framework-elements
 		Resolution("react-dom", "^19.1.1")
 		Resolution("react-is", "^19.1.1")
 		Resolution("js-cookie", "^3.0.7")
+		Resolution("css-select", "^7.0.0")
+		Resolution("htmlparser2", "^12.0.0")
+		Resolution("parse5", "^8.1.1")
 
         PackDependency("@babel/core", "^7.4.5")
         PackDependency("@babel/plugin-proposal-class-properties", "^7.4.4")
         PackDependency("@babel/plugin-syntax-dynamic-import", "^7.2.0")
         PackDependency("@babel/preset-env", "^7.4.5")
         PackDependency("@babel/preset-react", "^7.0.0")
-        PackDependency("acorn", "^6.1.1")
+        PackDependency("@types/react", "^19.0.0")
+        PackDependency("acorn", "^8.18.0")
         PackDependency("babel-loader", "^8.0.6")
         PackDependency("babel-plugin-dynamic-import-webpack", "^1.1.0")
         PackDependency("circular-dependency-plugin", "^5.0.2")
@@ -67,15 +71,15 @@ Artifact("io.intino.alexandria", "7.8.1") ui-framework-elements
         PackDependency("css-loader", "^7.1.4")
         PackDependency("fsevents", "^2.1.2")
         PackDependency("html-loader", "^5.1.0")
-        PackDependency("html-webpack-plugin", "^5.6.7")
+        PackDependency("html-webpack-plugin", "^5.6.8")
         PackDependency("jss", "^9.8.7")
         PackDependency("prop-types", "^15.7.2")
         PackDependency("style-loader", "^0.23.1")
         PackDependency("styled-components", "^4.3.1")
 		PackDependency("babel-plugin-styled-components", "^2.3.0")
         PackDependency("webpack", "5.106.2")
-        PackDependency("webpack-cli", "7.0.2")
-        PackDependency("webpack-dev-server", "^5.2.4")
+        PackDependency("webpack-cli", "7.3.4")
+        PackDependency("webpack-dev-server", "^6.4.1")
 
 	Package(LibrariesLinkedByManifest)
 	Distribution > Artifactory("intino-maven") > Release("https://artifactory.intino.io/artifactory/release-libraries")
